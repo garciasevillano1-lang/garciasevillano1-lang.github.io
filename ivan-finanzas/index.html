@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.3.3 — "Hoy me pagaron" a la vista */
+/* v6.4.0 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.3.3 — compras de tarjeta con descripción */
+/* v6.4.0 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -1964,6 +1964,13 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 .tj-cv small{display:block;font-size:10.5px;font-weight:400;color:var(--muted,#8b95b0)}
 :root[data-theme="light"] .tj-compra{border-top-color:rgba(0,0,0,.07)}
 :root[data-theme="light"] .tj-cd b{color:#17203a}
+
+/* v6.4 — compra fuera del presupuesto */
+.reg-fuera{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:12px;font-size:12px;line-height:1.45;color:var(--muted,#8b95b0);cursor:pointer}
+.reg-fuera input{margin-top:2px;accent-color:var(--accent,#cda149);width:18px;height:18px;flex:0 0 auto}
+.reg-fuera b{display:block;color:var(--text,#e8ecf5);font-weight:500;font-size:13px}
+.reg-fuera:has(input:checked){border-color:var(--accent,#cda149);background:rgba(205,161,73,.06)}
+:root[data-theme="light"] .reg-fuera b{color:#17203a}
 </style>
 </head>
 <body>
@@ -2153,6 +2160,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
       <label class="form-label">Fecha</label>
       <input class="form-input" type="date" id="editFecha" />
     </div>
+    <label class="reg-fuera" id="editFueraWrap" style="display:none"><input type="checkbox" id="editFuera"><span><b>No descontar del presupuesto</b>Lo pago con otra plata (prima, ahorro…). Solo queda en la deuda de la tarjeta.</span></label>
     <div class="modal-actions">
       <button class="btn-danger" onclick="eliminarGastoModal()"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Eliminar</button>
       <button class="btn-save" onclick="guardarEdicion()">Guardar</button>
@@ -2975,6 +2983,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div id="inputCuentaWrap" style="display:none"><select id="inputCuenta" aria-label="Pagado desde"></select></div>
         <input class="form-input reg-nota" type="text" id="inputNota" placeholder="Nota (opcional)" />
       </div>
+      <label class="reg-fuera" id="regFueraWrap" style="display:none"><input type="checkbox" id="regFuera" onchange="pintarRegBtn()"><span><b>No descontar del presupuesto</b>Compra grande que pagaré con otra plata (prima, ahorro…). Solo va a la deuda de la tarjeta.</span></label>
       <div class="reg-pasado" id="regPasado" style="display:none"></div>
       <input type="date" id="inputFecha" class="reg-date" tabindex="-1" aria-hidden="true" />
       <button class="btn-primary" id="regBtn" onclick="agregarGasto()">Registrar gasto</button>
@@ -3406,7 +3415,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.3.3</div>
+            <div class="config-sublabel">Control financiero personal · v6.4.0</div>
           </div>
         </div>
       </div>
@@ -4068,7 +4077,7 @@ const verificarSemana = () => {
   }
   if (semanaActual.inicioSemana !== inicioSemanaHoy) {
     // Calcular sobrante o excedente de la semana que termina
-    const totalGastadoAnterior = semanaActual.gastos.reduce((s,g) => s + g.cantidad, 0);
+    const totalGastadoAnterior = semanaActual.gastos.reduce((s,g) => s + (g.fuera ? 0 : g.cantidad), 0);
     const sobrante = semanaActual.presupuesto - totalGastadoAnterior; // positivo=sobrante, negativo=excedido
 
     historial.unshift({
@@ -4248,18 +4257,18 @@ const cargarDatos = () => {
 /* ══════════════════════════════════════════════
    CÁLCULOS SEMANAL (INTACTOS)
 ══════════════════════════════════════════════ */
-const calcTotalGastado = () => semanaActual.gastos.reduce((s,g) => s + g.cantidad, 0);
+const calcTotalGastado = () => semanaActual.gastos.reduce((s,g) => s + (g.fuera ? 0 : g.cantidad), 0);
 const calcSaldo        = () => semanaActual.presupuesto - calcTotalGastado();
 const calcGastosHoy    = () => {
   const hoy = fechaStr(new Date());
-  return semanaActual.gastos.filter(g => g.fecha === hoy).reduce((s,g) => s + g.cantidad, 0);
+  return semanaActual.gastos.filter(g => g.fecha === hoy).reduce((s,g) => s + (g.fuera ? 0 : g.cantidad), 0);
 };
 const calcCatMasFreqYMayor = () => {
   if (!semanaActual.gastos.length) return { freq:'—', mayor:'—' };
   const freq={}, mayor={};
   semanaActual.gastos.forEach(g => {
     freq[g.categoria]  = (freq[g.categoria]  || 0) + 1;
-    mayor[g.categoria] = (mayor[g.categoria] || 0) + g.cantidad;
+    mayor[g.categoria] = (mayor[g.categoria] || 0) + (g.fuera ? 0 : g.cantidad);
   });
   const catFreq  = Object.entries(freq).sort((a,b)=>b[1]-a[1])[0][0];
   const catMayor = Object.entries(mayor).sort((a,b)=>b[1]-a[1])[0][0];
@@ -4509,7 +4518,7 @@ const renderChartCategorias = () => {
   ctx.clearRect(0, 0, W, H);
 
   // Gasto por día de la semana
-  const total = semanaActual.gastos.reduce((t, g) => t + g.cantidad, 0);
+  const total = semanaActual.gastos.reduce((t, g) => t + (g.fuera ? 0 : g.cantidad), 0);
   const totEl = document.getElementById('chartSemTotal'); if (totEl) totEl.textContent = formatCOP(total);
   const accT = document.getElementById('accSemTotal'); if (accT) accT.textContent = formatCOP(total);
   const ini = semanaActual.inicioSemana ? parseFecha(semanaActual.inicioSemana) : null;
@@ -4522,7 +4531,7 @@ const renderChartCategorias = () => {
       const d = new Date(ini); d.setDate(ini.getDate() + i);
       if (fin && d > fin) break;
       const f = fechaStr(d);
-      dias.push({ d, v: semanaActual.gastos.filter(g => g.fecha === f).reduce((t, g) => t + g.cantidad, 0), hoy: d.getTime() === h0.getTime(), futuro: d > h0 });
+      dias.push({ d, v: semanaActual.gastos.filter(g => g.fecha === f).reduce((t, g) => t + (g.fuera ? 0 : g.cantidad), 0), hoy: d.getTime() === h0.getTime(), futuro: d > h0 });
     }
     const ref = semanaActual.presupuesto > 0 ? semanaActual.presupuesto / 7 : 0;
     const maxV = Math.max(ref * 1.25, ...dias.map(x => x.v), 1);
@@ -4563,7 +4572,7 @@ const renderChartCategorias = () => {
   const cont = document.getElementById('catFilas');
   if (cont) {
     const totals = {};
-    semanaActual.gastos.forEach(g => { totals[g.categoria] = (totals[g.categoria] || 0) + g.cantidad; });
+    semanaActual.gastos.forEach(g => { totals[g.categoria] = (totals[g.categoria] || 0) + (g.fuera ? 0 : g.cantidad); });
     const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const mx = entries.length ? entries[0][1] : 1;
     cont.innerHTML = entries.map(([cat, val]) => `
@@ -4589,7 +4598,7 @@ const renderGastos = () => {
       <div class="cat-icon">${getEmojiCat(g.categoria)}</div>
       <div class="gasto-info">
         <div class="gasto-cat">${g.categoria}</div>
-        <div class="gasto-nota">${g.nota||'Sin nota'}${g.compraId && g.cuentaId && typeof prodDe === 'function' && prodDe(g.cuentaId) ? ` · <span style="color:var(--accent)">${prodDe(g.cuentaId).nombre}</span>` : ''}</div>
+        <div class="gasto-nota">${g.nota||'Sin nota'}${g.compraId && g.cuentaId && typeof prodDe === 'function' && prodDe(g.cuentaId) ? ` · <span style="color:var(--accent)">${prodDe(g.cuentaId).nombre}</span>` : ''}${g.fuera ? ' · fuera del presupuesto' : ''}</div>
       </div>
       <div class="gasto-right">
         <div class="gasto-amount">−${formatCOP(g.cantidad)}</div>
@@ -4626,7 +4635,7 @@ const renderHistorial = () => {
       const finCicloStr = calcularFinCicloDesde(inicioCicloSem);
       html += `<div class="hist-ciclo-divider">Ciclo: ${fechaLegible(inicioCicloSem)} → ${fechaLegible(finCicloStr)}</div>`;
     }
-    const totalSem = sem.gastos.reduce((s,g)=>s+g.cantidad,0);
+    const totalSem = sem.gastos.reduce((s,g)=>s+(g.fuera ? 0 : g.cantidad),0);
     const numGastos = sem.gastos.length;
     const sobrante = sem.presupuesto - totalSem;
     const numSem = sem.numeroSemana || '?';
@@ -4642,7 +4651,7 @@ const renderHistorial = () => {
       ? [...sem.gastos].sort((a,b)=>new Date(b.fecha+'T12:00')-new Date(a.fecha+'T12:00'))
           .map(g=>`<div class="hist-gasto-row"${g.pasado ? ` onclick="quitarGastoPasado('${g.id}')" style="cursor:pointer"` : ''}>
             <div><span class="hist-gasto-cat">${getEmojiCat(g.categoria)} ${g.categoria}</span>${g.nota?`<div style="font-size:10px;color:var(--muted)">${g.nota}</div>`:''}${g.pasado ? `<div style="font-size:10px;color:var(--accent)">${fechaLegible(g.fecha)} · agregado después${g.ciclo ? ' · cuenta en el ciclo actual' : ''} · toca para quitar</div>` : ''}</div>
-            <span class="hist-gasto-amount">−${formatCOP(g.cantidad)}</span></div>`).join('')
+            <span class="hist-gasto-amount"${g.fuera ? ' style="opacity:.55" title="Fuera del presupuesto"' : ''}>−${formatCOP(g.cantidad)}${g.fuera ? ' <small style="display:block;font-size:9.5px">fuera del presup.</small>' : ''}</span></div>`).join('')
       : `<div style="color:var(--muted);font-size:12px;padding:8px 0">Sin gastos esta semana.</div>`;
     html += `
       <div class="historial-item" id="hist-${idx}">
@@ -5420,10 +5429,10 @@ const calcGastoCategoriaMes = nombreCategoria => {
   const ciclo = cicloActualInicio();
   let total = 0;
   historial.forEach(sem => sem.gastos.forEach(g => {
-    if (g.categoria === nombreCategoria && cicloDeGasto(g) === ciclo) total += g.cantidad;
+    if (g.categoria === nombreCategoria && cicloDeGasto(g) === ciclo && !g.fuera) total += g.cantidad;
   }));
   (semanaActual.gastos||[]).forEach(g => {
-    if (g.categoria === nombreCategoria && cicloDeGasto(g) === ciclo) total += g.cantidad;
+    if (g.categoria === nombreCategoria && cicloDeGasto(g) === ciclo && !g.fuera) total += g.cantidad;
   });
   // Gastos únicos del ciclo ya pagados también cuentan para el límite
   gastosUnicosMes.forEach(g => { if (g.categoria === nombreCategoria && g.cicloInicio === ciclo && g.pagado) total += g.valor || 0; });
@@ -6219,19 +6228,21 @@ const agregarGasto = async () => {
   }
   const cuentaId = document.getElementById('inputCuenta').value || '';
   const pc = cuentaId ? prodDe(cuentaId) : null;
+  const fuera = !!(pc && esCredito(pc) && document.getElementById('regFuera').checked);
   const saldo = calcSaldo();
-  if (saldo>0 && cantidad>saldo*0.30) {
+  if (!fuera && saldo>0 && cantidad>saldo*0.30) {
     const ok = await uiConfirm(`Este gasto (${formatCOP(cantidad)}) supera el 30% de tu saldo disponible (${formatCOP(saldo)}). ¿Quieres registrarlo igual?`, { titulo:'Gasto alto', ok:'Registrar igual', icono:'alert' });
     if (!ok) return;
   }
   const rc = aplicarGastoCuenta({ cuentaId, cantidad, categoria, nota, fecha, clave:'gasto' });
-  semanaActual.gastos.push({ id:genId(), cantidad, categoria, nota, fecha, ...(rc.tarjeta ? { cuentaId: rc.tarjeta.id, compraId: rc.compraId } : rc.cuenta ? { cuentaId: rc.cuenta.id } : {}) });
+  semanaActual.gastos.push({ id:genId(), cantidad, categoria, nota, fecha, ...(rc.tarjeta ? { cuentaId: rc.tarjeta.id, compraId: rc.compraId } : rc.cuenta ? { cuentaId: rc.cuenta.id } : {}), ...(fuera ? { fuera: true } : {}) });
   guardarSemana(); renderCuentas();
+  document.getElementById('regFuera').checked = false;
   document.getElementById('inputCantidad').value='';
   document.getElementById('inputNota').value='';
   setFechaHoy(); pintarReg();
   if (navigator.vibrate) navigator.vibrate(40);
-  mostrarToast(rc.tarjeta ? `✓ ${formatCOP(cantidad)} registrado · a la deuda de ${rc.tarjeta.nombre}` : `✓ ${formatCOP(cantidad)} registrado`,'success');
+  mostrarToast(fuera ? `✓ ${formatCOP(cantidad)} a la deuda de ${rc.tarjeta.nombre} · no toca tu presupuesto` : rc.tarjeta ? `✓ ${formatCOP(cantidad)} registrado · a la deuda de ${rc.tarjeta.nombre}` : `✓ ${formatCOP(cantidad)} registrado`,'success');
   renderTodo();
 };
 
@@ -6345,6 +6356,8 @@ const abrirModal = id => {
   document.getElementById('editCantidad').value = gasto.cantidad;
   document.getElementById('editNota').value     = gasto.nota||'';
   document.getElementById('editFecha').value    = gasto.fecha;
+  document.getElementById('editFueraWrap').style.display = gasto.compraId ? '' : 'none';
+  document.getElementById('editFuera').checked = !!gasto.fuera;
   const sel = document.getElementById('editCategoria');
   sel.innerHTML = optsCats(gasto.categoria) + (config.categorias.some(c => c.nombre === gasto.categoria) ? '' : `<option value="${gasto.categoria}">${gasto.categoria}</option>`);
   sel.value = gasto.categoria;
@@ -6367,7 +6380,9 @@ const guardarEdicion = () => {
   const antG = semanaActual.gastos[idx];
   if (antG.cuentaId && prodDe(antG.cuentaId) && !esCredito(prodDe(antG.cuentaId))) { cambiarSaldo(prodDe(antG.cuentaId), antG.cantidad - cantidad); guardarCuentas(); renderCuentas(); }
   if (antG.compraId) { const cp = cuentasData.compras.find(c => c.id === antG.compraId); if (cp) { Object.assign(cp, { monto: Math.round(cantidad), categoria, nota, fecha }); const pt = prodDe(cp.cuentaId); if (pt) sincTarjeta(pt); guardarCuentas(); renderCuentas(); } }
+  const fueraN = !!(antG.compraId && document.getElementById('editFuera').checked);
   semanaActual.gastos[idx] = { ...antG, cantidad, categoria, nota, fecha };
+  if (fueraN) semanaActual.gastos[idx].fuera = true; else delete semanaActual.gastos[idx].fuera;
   guardarSemana(); cerrarModal();
   mostrarToast('Gasto actualizado ✓','success');
   renderTodo();
@@ -7064,7 +7079,7 @@ const cambiarTema = oscuro => {
 const reiniciarSemana = async () => {
   if (!(await uiConfirm('¿Reiniciar la semana actual? El sobrante o excedente se trasladará a la nueva semana.', { titulo:'Reiniciar semana', ok:'Reiniciar', icono:'refresh' }))) return;
   const hoy=new Date(), info=calcularSemanaFinanciera(hoy);
-  const totalGastado = semanaActual.gastos.reduce((s,g) => s + g.cantidad, 0);
+  const totalGastado = semanaActual.gastos.reduce((s,g) => s + (g.fuera ? 0 : g.cantidad), 0);
   const sobrante = semanaActual.presupuesto - totalGastado;
   historial.unshift({
     inicioSemana: semanaActual.inicioSemana,
@@ -8223,7 +8238,7 @@ const datosCicloInforme = (ciclo, lista = listaCiclosInforme()) => {
   const esAporte = x => x === 'ahorro' || x === 'inversion';
   const movs = [];
   fijos.forEach(g => movs.push({ tipo: 'fijo', origen: 'Gasto fijo', fecha: null, categoria: g.categoria, nombre: g.nombre, monto: g.valor || 0, destino: g.destino || 'gasto', destinoId: g.destinoId, dest: nombreDestinoGF(g) }));
-  variables.forEach(g => { const tj = g.compraId && g.cuentaId && prodDe(g.cuentaId) ? prodDe(g.cuentaId).nombre : ''; movs.push({ tipo: 'variable', origen: 'Gasto variable', fecha: g.fecha, categoria: g.categoria, nombre: (g.nota || '') + (tj ? (g.nota ? ' · ' : '') + 'tarjeta ' + tj : ''), monto: g.cantidad || 0, destino: 'gasto', tj }); });
+  variables.forEach(g => { const tj = g.compraId && g.cuentaId && prodDe(g.cuentaId) ? prodDe(g.cuentaId).nombre : ''; movs.push({ tipo: 'variable', origen: 'Gasto variable', fecha: g.fecha, categoria: g.categoria, nombre: (g.nota || '') + (tj ? (g.nota ? ' · ' : '') + 'tarjeta ' + tj : '') + (g.fuera ? ' · fuera del presupuesto' : ''), monto: g.cantidad || 0, destino: 'gasto', tj }); });
   unicos.forEach(g => movs.push({ tipo: 'unico', origen: 'Gasto único', fecha: null, categoria: g.categoria, nombre: g.nombre, monto: g.valor || 0, destino: 'gasto' }));
   extras.filter(ie => esAporte(ie.destino) && ie.destinoId).forEach(ie => movs.push({ tipo: 'extra', origen: 'Ingreso extra', fecha: ie.fecha, categoria: null, nombre: ie.nombre || 'Ingreso extra', monto: ie.monto || 0, destino: ie.destino, destinoId: ie.destinoId, dest: nombreDestinoGF(ie) }));
   movs.forEach(m => { m.grupo = grupoDeGasto(m.categoria, m.destino); });
@@ -8262,7 +8277,7 @@ const datosCicloInforme = (ciclo, lista = listaCiclosInforme()) => {
   if (esActual && semanaActual.inicioSemana && enCiclo(semanaActual)) semanas.push({ ...semanaActual, actual: true });
   semanas.sort((a, b) => (a.inicioSemana || '').localeCompare(b.inicioSemana || ''));
   const semanasRes = semanas.map(s => {
-    const gastado = (s.gastos || []).reduce((t, g) => t + (g.cantidad || 0), 0);
+    const gastado = (s.gastos || []).reduce((t, g) => t + (g.fuera ? 0 : (g.cantidad || 0)), 0);
     return { numero: s.numeroSemana, inicio: s.inicioSemana, fin: s.finSemana, presupuesto: s.presupuesto || 0, gastado, actual: s.actual };
   });
 
@@ -9232,7 +9247,14 @@ const pintarReg = () => {
       + (fuera ? `<button type="button" class="rapido-chip${regCicloActual ? ' sel' : ''}" id="regCicloBtn">${regCicloActual ? 'Cuenta en el ciclo actual' : 'Cuenta en su ciclo original'}</button>` : '');
     const cb = document.getElementById('regCicloBtn'); if (cb) cb.addEventListener('click', () => { regCicloActual = !regCicloActual; pintarReg(); });
   }
+  try { window.actRegFuera(); } catch (e) {}
   pintarRegBtn();
+};
+window.actRegFuera = () => {
+  const w = document.getElementById('regFueraWrap'); if (!w) return;
+  const v = document.getElementById('inputCuenta').value, p = v && typeof prodDe === 'function' ? prodDe(v) : null;
+  const ok = !!(p && esCredito(p)) && !regEsPasado();
+  w.style.display = ok ? '' : 'none'; if (!ok) document.getElementById('regFuera').checked = false;
 };
 const pintarRegBtn = () => {
   const n = parseInt(String(document.getElementById('inputCantidad').value).replace(/\D/g, ''), 10) || 0;
@@ -9492,7 +9514,7 @@ const pintarChipsCuenta = (sel) => {
     const txt = p ? (esCredito(p) ? p.nombre.replace(/^Tarjeta\s+/i, '') + ' · crédito' : p.nombre) : 'Sin cuenta';
     return `<button type="button" class="rapido-chip cta-chip${sel.value === o.value ? ' sel' : ''}${p && esCredito(p) ? ' tj' : ''}" data-v="${o.value}">${e ? `<i style="background:${e.color || '#7c8db3'}"></i>` : ''}${_escC(txt)}</button>`;
   }).join('');
-  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { sel.value = b.dataset.v; box.dataset.open = ''; pintarChipsCuenta(sel); if (navigator.vibrate) navigator.vibrate(8); }));
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { sel.value = b.dataset.v; box.dataset.open = ''; pintarChipsCuenta(sel); if (sel.id === 'inputCuenta' && window.actRegFuera) window.actRegFuera(); if (navigator.vibrate) navigator.vibrate(8); }));
 };
 const poblarSelCuenta = (selId, conTarjeta, vacio, clave) => {
   const sel = document.getElementById(selId), wrap = document.getElementById(selId + 'Wrap');
