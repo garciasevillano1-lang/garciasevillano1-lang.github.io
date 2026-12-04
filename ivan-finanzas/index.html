@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.4.6 — "Hoy me pagaron" a la vista */
+/* v6.4.7 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.4.6 — compras de tarjeta con descripción */
+/* v6.4.7 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -3421,7 +3421,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.4.6</div>
+            <div class="config-sublabel">Control financiero personal · v6.4.7</div>
           </div>
         </div>
       </div>
@@ -4257,7 +4257,7 @@ const cargarDatos = () => {
     necesitaGuardar = true;
     guardarGastosFijos(); guardarGastosUnicosMes(); guardarHistorial(); guardarSemana();
   }
-  // Migración v6.4.6: el cambio del día de cobro (22 → 25) hecho con una versión vieja dejó fechas de oct 22–24 en un ciclo "25 sep".
+  // Migración v6.4.7: el cambio del día de cobro (22 → 25) hecho con una versión vieja dejó fechas de oct 22–24 en un ciclo "25 sep".
   if (config.diaCobro === 25 && !config.cicloEspecial && historialPagos.some(h => h.ciclo === '2026-10-25') && historial.some(w => w.inicioCiclo === '2026-10-22')) {
     config.cicloEspecial = { inicio: '2026-10-25', fin: '2026-11-22', diaPrevio: 22 }; necesitaGuardar = true;
   }
@@ -6763,6 +6763,12 @@ const eliminarGastoFijo = async () => {
    (pago de deuda / aporte a ahorro / aporte a inversión)
 ══════════════════════════════════════════════ */
 const aplicarEfectoGF = g => { _aplicarGF0(g); if (window._efectoCuentasGF) window._efectoCuentasGF.aplicar(g); };
+const revertirAporteInv = (inv, ep) => {
+  if (ep && ep.u != null) {
+    const total = inv.cantidad * inv.precioProm - (ep.monto || 0), cant = inv.cantidad - ep.u;
+    inv.cantidad = Math.max(0, cant); if (cant > 1e-9) inv.precioProm = total / cant;
+  } else if (ep) { inv.cantidad = ep.cantidad; inv.precioProm = ep.precioProm; } // registros viejos sin unidades guardadas
+};
 const _aplicarGF0 = g => {
   if (g.destino === 'deuda' && g.destinoId) {
     const idx = pasivos.findIndex(p => p.id === g.destinoId);
@@ -6780,8 +6786,8 @@ const _aplicarGF0 = g => {
     const idx = inversiones.findIndex(i => i.id === g.destinoId);
     if (idx === -1) return;
     const inv = inversiones[idx];
-    g.efectoPrevio = { cantidad: inv.cantidad, precioProm: inv.precioProm };
     const unidadesNuevas = inv.precioActual > 0 ? g.valor / inv.precioActual : 0;
+    g.efectoPrevio = { cantidad: inv.cantidad, precioProm: inv.precioProm, u: unidadesNuevas, monto: g.valor };
     const valorAnteriorTotal = inv.cantidad * inv.precioProm;
     const nuevaCantidad = inv.cantidad + unidadesNuevas;
     inv.precioProm = nuevaCantidad > 0 ? (valorAnteriorTotal + g.valor) / nuevaCantidad : inv.precioProm;
@@ -6793,17 +6799,18 @@ const _aplicarGF0 = g => {
 const revertirEfectoGF = g => { _revertirGF0(g); if (window._efectoCuentasGF) window._efectoCuentasGF.revertir(g); if (g.valorPlan != null) { g.valor = g.valorPlan; g.valorPlan = null; } };
 const _revertirGF0 = g => {
   if (!g.efectoPrevio) return;
+  // Se revierte por diferencia (no restaurando el saldo viejo), para no borrar movimientos hechos después
   if (g.destino === 'deuda' && g.destinoId) {
     const idx = pasivos.findIndex(p => p.id === g.destinoId);
-    if (idx !== -1) pasivos[idx].saldoActual = g.efectoPrevio.saldoActual;
+    if (idx !== -1) pasivos[idx].saldoActual = (+pasivos[idx].saldoActual || 0) + Math.min(+g.valor || 0, +g.efectoPrevio.saldoActual || 0);
     guardarPasivos();
   } else if (g.destino === 'ahorro' && g.destinoId) {
     const idx = ahorrosInversiones.findIndex(a => a.id === g.destinoId);
-    if (idx !== -1) ahorrosInversiones[idx].actual = g.efectoPrevio.actual;
+    if (idx !== -1) ahorrosInversiones[idx].actual = Math.max(0, (+ahorrosInversiones[idx].actual || 0) - (+g.valor || 0));
     guardarAhorros();
   } else if (g.destino === 'inversion' && g.destinoId) {
     const idx = inversiones.findIndex(i => i.id === g.destinoId);
-    if (idx !== -1) { inversiones[idx].cantidad = g.efectoPrevio.cantidad; inversiones[idx].precioProm = g.efectoPrevio.precioProm; }
+    if (idx !== -1) revertirAporteInv(inversiones[idx], g.efectoPrevio);
     guardarInversiones();
   }
   g.efectoPrevio = null;
@@ -6837,8 +6844,8 @@ const aplicarEfectoIE = ie => {
     const idx = inversiones.findIndex(i => i.id === ie.destinoId);
     if (idx === -1) return;
     const inv = inversiones[idx];
-    ie.efectoPrevio = { cantidad: inv.cantidad, precioProm: inv.precioProm };
     const unidadesNuevas = inv.precioActual > 0 ? ie.monto / inv.precioActual : 0;
+    ie.efectoPrevio = { cantidad: inv.cantidad, precioProm: inv.precioProm, u: unidadesNuevas, monto: ie.monto };
     const valorAnteriorTotal = inv.cantidad * inv.precioProm;
     const nuevaCantidad = inv.cantidad + unidadesNuevas;
     inv.precioProm = nuevaCantidad > 0 ? (valorAnteriorTotal + ie.monto) / nuevaCantidad : inv.precioProm;
@@ -6851,11 +6858,11 @@ const revertirEfectoIE = ie => {
   if (!ie.efectoPrevio) return;
   if (ie.destino === 'ahorro' && ie.destinoId) {
     const idx = ahorrosInversiones.findIndex(a => a.id === ie.destinoId);
-    if (idx !== -1) ahorrosInversiones[idx].actual = ie.efectoPrevio.actual;
+    if (idx !== -1) ahorrosInversiones[idx].actual = Math.max(0, (+ahorrosInversiones[idx].actual || 0) - (+ie.monto || 0));
     guardarAhorros();
   } else if (ie.destino === 'inversion' && ie.destinoId) {
     const idx = inversiones.findIndex(i => i.id === ie.destinoId);
-    if (idx !== -1) { inversiones[idx].cantidad = ie.efectoPrevio.cantidad; inversiones[idx].precioProm = ie.efectoPrevio.precioProm; }
+    if (idx !== -1) revertirAporteInv(inversiones[idx], ie.efectoPrevio);
     guardarInversiones();
   }
   ie.efectoPrevio = null;
@@ -10070,7 +10077,7 @@ window._efectoCuentasGF = {
   }
 };
 window.sincCajitasDesdeFondos();
-// Migración v6.4.6: pagos de tarjeta "descontar del presupuesto" ya pagados: solo descuentan lo de compras fuera del presupuesto
+// Migración v6.4.7: pagos de tarjeta "descontar del presupuesto" ya pagados: solo descuentan lo de compras fuera del presupuesto
 setTimeout(() => { try { let ch = false; gastosUnicosMes.forEach(g => { if (g.tarjetaId && g.enPresupuesto && g.pagado && g.presMonto == null) { g.presMonto = Math.min(g.valor, fueraPendienteTarjeta(g.tarjetaId, g.id)); ch = true; } }); if (ch) { guardarGastosUnicosMes(); renderTodo(); renderGastosFijos(); } } catch (e) {} }, 700);
 window.addEventListener('pageshow', () => { try { renderCuentas(); } catch (e) {} });
 
