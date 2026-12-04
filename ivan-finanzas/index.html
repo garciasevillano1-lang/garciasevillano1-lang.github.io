@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.4.4 — "Hoy me pagaron" a la vista */
+/* v6.4.5 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.4.4 — compras de tarjeta con descripción */
+/* v6.4.5 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -3421,7 +3421,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.4.4</div>
+            <div class="config-sublabel">Control financiero personal · v6.4.5</div>
           </div>
         </div>
       </div>
@@ -4131,11 +4131,11 @@ const verificarMesGF = () => {
     const snapshot = gastosFijos.filter(g => g.pagado).map(g => ({
       id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor,
       dia: g.dia, metodo: g.metodo, nota: g.nota,
-      destino: g.destino, destinoId: g.destinoId, pagado: g.pagado,
+      destino: g.destino, destinoId: g.destinoId, pagado: g.pagado, ...(g.tarjetaPago ? { tarjetaPago: g.tarjetaPago } : {}),
     }));
     const unicosDelCicloQueCierra = gastosUnicosMes.filter(g => g.cicloInicio === cicloGuardado);
     const unicosSnapshot = unicosDelCicloQueCierra.filter(g => g.pagado).map(g => ({
-      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor, ...(g.tarjetaId ? { tarjetaId: g.tarjetaId, enPresupuesto: !!g.enPresupuesto } : {}), ...(g.ahorroId ? { ahorroId: g.ahorroId } : {}), ...(g.invId ? { invId: g.invId } : {}), ...(g.deudaId ? { deudaId: g.deudaId, deudaAplicado: g.deudaAplicado || 0 } : {}),
+      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor, ...(g.tarjetaId ? { tarjetaId: g.tarjetaId, enPresupuesto: !!g.enPresupuesto, tarjetaPago: g.tarjetaPago || 0 } : {}), ...(g.ahorroId ? { ahorroId: g.ahorroId } : {}), ...(g.invId ? { invId: g.invId } : {}), ...(g.deudaId ? { deudaId: g.deudaId, deudaAplicado: g.deudaAplicado || 0 } : {}),
     }));
     const ingresoExtraCiclo = ingresosExtra
       .filter(ie => cicloDeFechaStr(ie.fecha) === cicloGuardado)
@@ -8841,20 +8841,30 @@ const rpPaginaDeudas = (d, prev) => {
   return `
     <div class="rp-tiles rp-tiles-3">
       ${rpTile('Total pagado', fmtS(d.pagoDeudas), `${pctRP(d.ingreso > 0 ? d.pagoDeudas / d.ingreso * 100 : 0, 1)} del ingreso`, RP.deuda)}
-      ${rpTile('Deuda actual', fmtS(pasivos.reduce((t, p) => t + (p.saldoActual || 0), 0)), `${pasivos.length} pasivo(s)`, RP.steel)}
+      ${rpTile('Deuda actual', fmtS(pasivos.reduce((t, p) => t + (p.saldoActual || 0), 0) + (typeof totalTarjetas === 'function' ? totalTarjetas() : 0)), `${pasivos.length} pasivo(s)${typeof totalTarjetas === 'function' && totalTarjetas() > 0 ? ' + tarjetas ' + fmtS(totalTarjetas()) : ''}`, RP.steel)}
       ${rpTile('Cambio vs ciclo anterior', prev ? rpCambio(d.pagoDeudas, prev.pagoDeudas, true) : '—', prev ? `Antes: ${fmtS(prev.pagoDeudas)}` : 'Sin ciclo anterior', RP.navy)}
     </div>
     <h2 class="rp-h2">Cada deuda</h2>${tablaP}
     <h2 class="rp-h2">Pagos del ciclo</h2>${lista}
-    <div class="rp-nota">${d.esActual ? 'Saldo al inicio = saldo actual + abonos del ciclo. ' : 'El saldo al inicio solo se calcula para el ciclo en curso. '}Cuenta pagos con destino «deuda» y gastos en categorías del grupo «Pago de deudas». Los gastos fijos no guardan fecha de pago.</div>`;
+    <div class="rp-nota">${cuentasData.productos.some(esCredito) ? 'Los pagos a tarjetas de crédito están en la página «Tarjetas de crédito»: no suman aquí porque las compras ya se contaron como gasto. ' : ''}${d.esActual ? 'Saldo al inicio = saldo actual + abonos del ciclo. ' : 'El saldo al inicio solo se calcula para el ciclo en curso. '}Cuenta pagos con destino «deuda» y gastos en categorías del grupo «Pago de deudas». Los gastos fijos no guardan fecha de pago.</div>`;
 };
 
 const rpPaginaTarjetas = (d) => {
   const tjs = cuentasData.productos.filter(esCredito);
   const compras = d.movsConsumo.filter(m => m.tipo === 'variable' && m.tj).slice().sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
   const totC = compras.reduce((t, m) => t + m.monto, 0);
-  const pagos = cuentasData.movs.filter(m => m.tipo === 'pago-tarjeta' && m.fecha >= d.inicio && m.fecha <= d.fin).reduce((t, m) => t + m.monto, 0)
-    + (d.esActual ? gastosFijos.filter(g => g.destino === 'tarjeta' && g.pagado).reduce((t, g) => t + (g.tarjetaPago || 0), 0) : 0);
+  // Pagos a tarjetas del ciclo: desde Deudas, con gasto fijo y con gasto único
+  const nomTj = id => (prodDe(id) || {}).nombre || 'Tarjeta';
+  const pagosLista = [
+    ...cuentasData.movs.filter(m => m.tipo === 'pago-tarjeta' && m.fecha >= d.inicio && m.fecha <= d.fin)
+      .map(m => ({ fecha: m.fecha, origen: 'Pago desde Deudas', tarjeta: nomTj(m.hacia), monto: m.monto || 0 })),
+    ...(d.esActual ? gastosFijos.filter(g => g.destino === 'tarjeta' && g.pagado) : ((d.arch && d.arch.pagos) || []).filter(g => g.destino === 'tarjeta'))
+      .map(g => ({ fecha: null, origen: 'Gasto fijo · ' + (g.nombre || ''), tarjeta: nomTj(g.destinoId), monto: g.tarjetaPago || g.valor || 0 })),
+    ...(d.esActual ? gastosUnicosMes.filter(g => g.cicloInicio === d.ciclo && g.pagado && g.tarjetaId) : ((d.arch && d.arch.unicos) || []).filter(g => g.tarjetaId))
+      .map(g => ({ fecha: null, origen: 'Gasto único · ' + (g.nombre || ''), tarjeta: nomTj(g.tarjetaId), monto: g.tarjetaPago || g.valor || 0 })),
+  ].filter(x => x.monto > 0);
+  const pagos = pagosLista.reduce((t, x) => t + x.monto, 0);
+  const tablaPagos = pagosLista.length ? `<table class="rp-tabla"><thead><tr><th>Fecha</th><th>Cómo se pagó</th><th>Tarjeta</th><th>Monto</th></tr></thead><tbody>${pagosLista.map(x => `<tr><td>${x.fecha ? fechaLegible(x.fecha) : '—'}</td><td>${esc(x.origen)}</td><td>${esc(x.tarjeta)}</td><td><b>${fmtS(x.monto)}</b></td></tr>`).join('')}<tr class="rp-subtotal"><td colspan="3"><b>Total pagado a tarjetas</b></td><td><b>${fmtS(pagos)}</b></td></tr></tbody></table>` : rpVacio('No registraste pagos a tarjetas en este ciclo.');
   const deuda = totalTarjetas();
   const filas = tjs.map(p => { const e = estadoTarjeta(p), c = compras.filter(m => m.tj === p.nombre).reduce((t, m) => t + m.monto, 0);
     return `<tr><td>${esc(p.nombre)}</td><td><b>${fmtS(c)}</b></td><td>${e.facturado > 0 ? fmtS(e.facturado) + '<br><small>antes del ' + fechaLegible(e.vence) + '</small>' : '—'}</td><td>${fmtS(e.total)}</td></tr>`; }).join('');
@@ -8868,6 +8878,7 @@ const rpPaginaTarjetas = (d) => {
       ${rpTile('Deuda actual', fmtS(deuda), `${tjs.length} tarjeta(s)`, RP.deuda)}
     </div>
     <h2 class="rp-h2">Por tarjeta</h2><table class="rp-tabla"><thead><tr><th>Tarjeta</th><th>Compras del ciclo</th><th>Extracto</th><th>Deuda total</th></tr></thead><tbody>${filas}</tbody></table>
+    <h2 class="rp-h2">Pagos a tarjetas</h2>${tablaPagos}
     <h2 class="rp-h2">En qué categorías</h2>${tablaCat}
     ${lista ? `<h2 class="rp-h2">Cada compra</h2>${lista}` : ''}
     <div class="rp-nota">Las compras con tarjeta ya están contadas como gasto en su categoría y fecha. Pagar la tarjeta solo salda la deuda y no se cuenta otra vez. La deuda de tarjetas suma a tus pasivos en el patrimonio.</div>`;
