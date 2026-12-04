@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.4.0 — "Hoy me pagaron" a la vista */
+/* v6.4.1 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.4.0 — compras de tarjeta con descripción */
+/* v6.4.1 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -2666,12 +2666,16 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
       <span class="modal-title" id="modalGastoUnicoTitulo">Nuevo gasto único</span>
       <button class="modal-close" onclick="cerrarModalGastoUnico()"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
+    <div class="form-row" id="guTipoWrap" style="display:none">
+      <label class="form-label">¿Qué es?</label>
+      <select class="form-input" id="guTarjeta" onchange="ajustarFormGU(true)"></select>
+    </div>
     <div class="form-row">
       <label class="form-label">Nombre</label>
       <input class="form-input" type="text" id="guNombre" placeholder="Ej: Arreglo del carro" />
     </div>
     <div class="form-grid">
-      <div class="form-row" style="margin:0">
+      <div class="form-row" style="margin:0" id="guCatRow">
         <label class="form-label">Categoría</label>
         <select class="form-input" id="guCategoria"></select>
       </div>
@@ -2683,6 +2687,8 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         </div>
       </div>
     </div>
+    <div id="guTjInfo" style="display:none;font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5"></div>
+    <label class="reg-fuera" id="guEnPresWrap" style="display:none;margin-top:12px"><input type="checkbox" id="guEnPres"><span><b>Descontar de mi presupuesto</b>Márcalo si pagas una compra que registraste fuera del presupuesto (como el aire con la prima). Si pagas compras normales, déjalo sin marcar: ya se descontaron cuando las registraste.</span></label>
     <div class="form-row" id="guCuentaWrap" style="display:none;margin-top:10px">
       <label class="form-label">Pagado desde (se descuenta al marcarlo pagado)</label>
       <select class="form-input" id="guCuenta"></select>
@@ -3415,7 +3421,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.4.0</div>
+            <div class="config-sublabel">Control financiero personal · v6.4.1</div>
           </div>
         </div>
       </div>
@@ -4129,7 +4135,7 @@ const verificarMesGF = () => {
     }));
     const unicosDelCicloQueCierra = gastosUnicosMes.filter(g => g.cicloInicio === cicloGuardado);
     const unicosSnapshot = unicosDelCicloQueCierra.filter(g => g.pagado).map(g => ({
-      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor,
+      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor, ...(g.tarjetaId ? { tarjetaId: g.tarjetaId, enPresupuesto: !!g.enPresupuesto } : {}),
     }));
     const ingresoExtraCiclo = ingresosExtra
       .filter(ie => cicloDeFechaStr(ie.fecha) === cicloGuardado)
@@ -4139,7 +4145,7 @@ const verificarMesGF = () => {
       ingresoBase: config.ingresoMensual || 0,
       ingresoExtra: ingresoExtraCiclo,
       totalFijos: snapshot.reduce((s,g)=>s+g.valor,0),
-      totalUnicos: unicosSnapshot.reduce((s,g)=>s+g.valor,0),
+      totalUnicos: unicosSnapshot.filter(g => !g.tarjetaId).reduce((s,g)=>s+g.valor,0),
       pagos: snapshot,
       unicos: unicosSnapshot,
     });
@@ -5435,7 +5441,7 @@ const calcGastoCategoriaMes = nombreCategoria => {
     if (g.categoria === nombreCategoria && cicloDeGasto(g) === ciclo && !g.fuera) total += g.cantidad;
   });
   // Gastos únicos del ciclo ya pagados también cuentan para el límite
-  gastosUnicosMes.forEach(g => { if (g.categoria === nombreCategoria && g.cicloInicio === ciclo && g.pagado) total += g.valor || 0; });
+  gastosUnicosMes.forEach(g => { if (!g.tarjetaId && g.categoria === nombreCategoria && g.cicloInicio === ciclo && g.pagado) total += g.valor || 0; });
   return total;
 };
 
@@ -5687,7 +5693,7 @@ const renderIngresoMensual = () => {
   const extraDelMes = ingresosExtraDelCiclo().reduce((s,ie)=>s+ie.monto, 0);
   const ingresoTotal = ingresoBase + extraDelMes;
   const totalFijos = gastosFijos.filter(g => g.destino !== 'tarjeta').reduce((s,g)=>s+g.valor, 0);
-  const totalUnicos = gastosUnicosDelCiclo().reduce((s,g)=>s+g.valor, 0);
+  const totalUnicos = gastosUnicosDelCiclo().reduce((s,g)=>s+(g.tarjetaId && !g.enPresupuesto ? 0 : g.valor), 0);
   const disponible = ingresoTotal - totalFijos - totalUnicos;
   document.getElementById('ingresoMensualValor').textContent = formatCOP(ingresoTotal);
   const sub = document.getElementById('disponibleDespuesFijos');
@@ -5753,7 +5759,7 @@ const calcInforme503020 = () => {
 
   gastosFijos.filter(g => g.destino !== 'tarjeta').forEach(g => { totalFijos += g.valor; contar(g.categoria, g.destino, g.valor); });
 
-  gastosUnicosDelCiclo().forEach(g => { totalUnicos += g.valor; contar(g.categoria, null, g.valor); });
+  gastosUnicosDelCiclo().filter(g => !g.tarjetaId).forEach(g => { totalUnicos += g.valor; contar(g.categoria, null, g.valor); });
 
   const ingresoTotal = (config.ingresoMensual||0) + ingresosExtraDelCiclo().reduce((s,ie)=>s+ie.monto,0);
   const totalGeneral = totalFijos + totalVariables + totalUnicos;
@@ -5882,7 +5888,7 @@ const presupuestoYaCerradoEsteCiclo = () => cierrePresupuesto.cicloInicio === ci
 const calcularYCerrarPresupuesto = (automatico=false) => {
   const ingresoTotal  = (config.ingresoMensual||0) + ingresosExtraDelCiclo().reduce((s,ie)=>s+ie.monto,0);
   const totalFijos    = gastosFijos.filter(g => g.destino !== 'tarjeta').reduce((s,g)=>s+g.valor,0);
-  const totalUnicos   = gastosUnicosDelCiclo().reduce((s,g)=>s+g.valor,0);
+  const totalUnicos   = gastosUnicosDelCiclo().reduce((s,g)=>s+(g.tarjetaId && !g.enPresupuesto ? 0 : g.valor),0);
   const arrastre      = (config.arrastreCiclo && config.arrastreCiclo.ciclo === cicloActualInicio()) ? (config.arrastreCiclo.monto || 0) : 0;
   const disponible    = ingresoTotal - totalFijos - totalUnicos + arrastre;
   const semanas       = calcularSemanaFinanciera(new Date()).totalSemanas || 1;
@@ -6008,8 +6014,29 @@ const renderHistorialPagos = () => {
 /* ══════════════════════════════════════════════
    GASTOS ÚNICOS DEL MES/CICLO (NUEVO)
 ══════════════════════════════════════════════ */
+const ajustarFormGU = (cambio) => {
+  const tj = document.getElementById('guTarjeta').value, p = tj ? prodDe(tj) : null;
+  document.getElementById('guCatRow').style.display = p ? 'none' : '';
+  document.getElementById('guEnPresWrap').style.display = p ? '' : 'none';
+  const info = document.getElementById('guTjInfo');
+  info.style.display = p ? '' : 'none';
+  if (p) {
+    const e = estadoTarjeta(p);
+    info.textContent = `Deuda de ${p.nombre}: ${formatCOP(e.total)}${e.facturado > 0 ? ` · extracto ${formatCOP(e.facturado)} antes del ${_fmtCorta(e.vence)}` : ''}. Al marcarlo pagado se abona a la tarjeta.`;
+    if (cambio) {
+      document.getElementById('guNombre').value = 'Pago ' + p.nombre;
+      if (!document.getElementById('guValor').value) document.getElementById('guValor').value = e.facturado || e.total || '';
+    }
+  }
+};
 const abrirModalGastoUnico = (id=null) => {
   guEditandoId = id;
+  const tjs = (typeof cuentasData !== 'undefined') ? cuentasData.productos.filter(esCredito) : [];
+  document.getElementById('guTipoWrap').style.display = tjs.length ? '' : 'none';
+  document.getElementById('guTarjeta').innerHTML = '<option value="">Un gasto</option>' + tjs.map(p => `<option value="${p.id}">Pago de ${_escC(p.nombre)}</option>`).join('');
+  const gEd = id ? gastosUnicosMes.find(x=>x.id===id) : null;
+  document.getElementById('guTarjeta').value = gEd && gEd.tarjetaId ? gEd.tarjetaId : '';
+  document.getElementById('guEnPres').checked = !!(gEd && gEd.enPresupuesto);
   document.getElementById('guCategoria').innerHTML = optsCats(id ? (gastosUnicosMes.find(x=>x.id===id)||{}).categoria : null);
   const elim = document.getElementById('btnElimGastoUnico');
   if (id) {
@@ -6029,6 +6056,7 @@ const abrirModalGastoUnico = (id=null) => {
     poblarSelCuenta('guCuenta', false, 'Sin cuenta (no descontar)', 'unico');
     elim.style.display = 'none';
   }
+  ajustarFormGU(false);
   document.getElementById('modalGastoUnico').classList.add('open');
 };
 
@@ -6042,18 +6070,23 @@ const guardarGastoUnico = () => {
   if (!valor||valor<=0) { mostrarToast('Ingresa un valor válido','danger'); return; }
 
   const cuentaId = document.getElementById('guCuenta').value || null;
+  const tarjetaId = document.getElementById('guTarjeta').value || null;
+  const enPresupuesto = !!(tarjetaId && document.getElementById('guEnPres').checked);
+  const catFinal = tarjetaId ? 'Crédito' : categoria;
   if (guEditandoId) {
     const idx = gastosUnicosMes.findIndex(g=>g.id===guEditandoId);
     if (idx!==-1) {
       const ant = gastosUnicosMes[idx];
       if (ant.cuentaMonto && prodDe(ant.cuentaId)) { cambiarSaldo(prodDe(ant.cuentaId), ant.cuentaMonto); ant.cuentaMonto = 0; }
-      gastosUnicosMes[idx] = { ...ant, nombre, categoria, valor, cuentaId };
+      if (ant.tarjetaPago && ant.tarjetaId) { revertirPagoTarjeta(ant.tarjetaId, ant.tarjetaPago); ant.tarjetaPago = 0; }
+      gastosUnicosMes[idx] = { ...ant, nombre, categoria: catFinal, valor, cuentaId, tarjetaId, enPresupuesto };
       const nu = gastosUnicosMes[idx];
-      if (nu.pagado && cuentaId && prodDe(cuentaId)) { cambiarSaldo(prodDe(cuentaId), -valor); nu.cuentaMonto = valor; }
+      if (nu.pagado && cuentaId && prodDe(cuentaId)) { const a0 = +prodDe(cuentaId).saldo || 0; cambiarSaldo(prodDe(cuentaId), -valor); nu.cuentaMonto = a0 - (+prodDe(cuentaId).saldo || 0); }
+      if (nu.pagado && tarjetaId) nu.tarjetaPago = pagarTarjeta(tarjetaId, valor);
       guardarCuentas(); renderCuentas();
     }
   } else {
-    gastosUnicosMes.push({ id:genId(), nombre, categoria, valor, cicloInicio: cicloActualInicio(), pagado: false, cuentaId });
+    gastosUnicosMes.push({ id:genId(), nombre, categoria: catFinal, valor, cicloInicio: cicloActualInicio(), pagado: false, cuentaId, tarjetaId, enPresupuesto });
   }
   guardarGastosUnicosMes();
   cerrarModalGastoUnico();
@@ -6067,6 +6100,7 @@ const eliminarGastoUnico = async () => {
   if (!(await uiConfirm('¿Eliminar este gasto único?', { titulo:'Eliminar', ok:'Eliminar', peligro:true }))) return;
   const gu = gastosUnicosMes.find(g=>g.id===guEditandoId);
   if (gu && gu.cuentaMonto && prodDe(gu.cuentaId)) { cambiarSaldo(prodDe(gu.cuentaId), gu.cuentaMonto); guardarCuentas(); renderCuentas(); }
+  if (gu && gu.tarjetaPago && gu.tarjetaId) { revertirPagoTarjeta(gu.tarjetaId, gu.tarjetaPago); guardarCuentas(); renderCuentas(); }
   gastosUnicosMes = gastosUnicosMes.filter(g=>g.id!==guEditandoId);
   guardarGastosUnicosMes();
   cerrarModalGastoUnico();
@@ -6098,7 +6132,7 @@ const renderGastosUnicos = () => {
           <div class="inv-cat-icon">${catIco(g.categoria)}</div>
           <div onclick="abrirModalGastoUnico('${g.id}')" style="cursor:pointer">
             <div class="inv-nombre">${g.nombre}</div>
-            <div class="inv-meta">${g.categoria}${g.pagado ? ' · ✓ pagado' : ' · pendiente'}</div>
+            <div class="inv-meta">${g.tarjetaId ? 'Pago de tarjeta' + (g.enPresupuesto ? ' · descuenta presupuesto' : '') : g.categoria}${g.pagado ? ' · ✓ pagado' : ' · pendiente'}</div>
           </div>
         </div>
         <div class="inv-rent" onclick="abrirModalGastoUnico('${g.id}')" style="cursor:pointer"><div class="inv-rent-pct neg">${formatCOP(g.valor)}</div></div>
@@ -6919,13 +6953,19 @@ const togglePagoUnico = id => {
   g.pagado = !g.pagado;
   const pc = g.cuentaId ? prodDe(g.cuentaId) : null;
   if (pc && !esCredito(pc)) {
-    if (g.pagado) { cambiarSaldo(pc, -g.valor); g.cuentaMonto = g.valor; }
+    if (g.pagado) { const a0 = +pc.saldo || 0; cambiarSaldo(pc, -g.valor); g.cuentaMonto = a0 - (+pc.saldo || 0); }
     else if (g.cuentaMonto) { cambiarSaldo(pc, g.cuentaMonto); g.cuentaMonto = 0; }
+    guardarCuentas(); renderCuentas();
+  }
+  let msgTj = '';
+  if (g.tarjetaId && prodDe(g.tarjetaId)) {
+    if (g.pagado) { g.tarjetaPago = pagarTarjeta(g.tarjetaId, g.valor); msgTj = ` · ${formatCOP(g.tarjetaPago)} abonados a ${prodDe(g.tarjetaId).nombre}`; if (g.tarjetaPago < g.valor) msgTj += ' (era todo lo que debías)'; }
+    else if (g.tarjetaPago) { revertirPagoTarjeta(g.tarjetaId, g.tarjetaPago); g.tarjetaPago = 0; }
     guardarCuentas(); renderCuentas();
   }
   guardarGastosUnicosMes();
   if (navigator.vibrate) navigator.vibrate(30);
-  mostrarToast(g.pagado ? '✓ Marcado como pagado' : 'Marcado como pendiente', g.pagado ? 'success' : 'warn');
+  mostrarToast((g.pagado ? '✓ Marcado como pagado' : 'Marcado como pendiente') + msgTj, g.pagado ? 'success' : 'warn');
   renderGastosUnicos();
   renderLimitesInicio();
 };
@@ -8218,11 +8258,11 @@ const datosCicloInforme = (ciclo, lista = listaCiclosInforme()) => {
   let fijos = [], unicos = [], pendientes = 0;
   if (esActual) {
     fijos = gastosFijos.filter(g => g.pagado && g.destino !== 'tarjeta');
-    unicos = gastosUnicosMes.filter(g => g.cicloInicio === ciclo && g.pagado);
+    unicos = gastosUnicosMes.filter(g => g.cicloInicio === ciclo && g.pagado && !g.tarjetaId);
     pendientes = gastosFijos.filter(g => !g.pagado && g.destino !== 'tarjeta').reduce((s, g) => s + (g.valor || 0), 0)
-               + gastosUnicosMes.filter(g => g.cicloInicio === ciclo && !g.pagado).reduce((s, g) => s + (g.valor || 0), 0);
+               + gastosUnicosMes.filter(g => g.cicloInicio === ciclo && !g.pagado && (!g.tarjetaId || g.enPresupuesto)).reduce((s, g) => s + (g.valor || 0), 0);
   } else if (arch) {
-    fijos = (arch.pagos || []).filter(g => g.destino !== 'tarjeta'); unicos = arch.unicos || [];
+    fijos = (arch.pagos || []).filter(g => g.destino !== 'tarjeta'); unicos = (arch.unicos || []).filter(g => !g.tarjetaId);
   }
   const extras = ingresosExtra.filter(ie => ie.fecha && cicloDeFechaStr(ie.fecha) === ciclo);
   const ingresoSupuesto = !esActual && !arch;
@@ -9049,6 +9089,7 @@ const confirmarCierreCiclo = () => {
       if (g && !g.pagado) { g.pagado = true; aplicarEfectoGF(g); nPagos++; if (g.destino && g.destino !== 'gasto') conEfecto++; }
     } else {
       const u = gastosUnicosMes.find(x => x.id === c.dataset.id);
+      if (u && !u.pagado && u.tarjetaId && prodDe(u.tarjetaId)) { u.tarjetaPago = pagarTarjeta(u.tarjetaId, u.valor); guardarCuentas(); }
       if (u && !u.pagado) { u.pagado = true; nPagos++; const pc = u.cuentaId ? prodDe(u.cuentaId) : null; if (pc && !esCredito(pc)) { const a0 = +pc.saldo || 0; cambiarSaldo(pc, -u.valor); u.cuentaMonto = a0 - (+pc.saldo || 0); guardarCuentas(); } }
     }
   });
