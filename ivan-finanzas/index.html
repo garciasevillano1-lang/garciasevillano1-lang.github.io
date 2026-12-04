@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.4.2 — "Hoy me pagaron" a la vista */
+/* v6.4.3 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.4.2 — compras de tarjeta con descripción */
+/* v6.4.3 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -3421,7 +3421,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.4.2</div>
+            <div class="config-sublabel">Control financiero personal · v6.4.3</div>
           </div>
         </div>
       </div>
@@ -4135,7 +4135,7 @@ const verificarMesGF = () => {
     }));
     const unicosDelCicloQueCierra = gastosUnicosMes.filter(g => g.cicloInicio === cicloGuardado);
     const unicosSnapshot = unicosDelCicloQueCierra.filter(g => g.pagado).map(g => ({
-      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor, ...(g.tarjetaId ? { tarjetaId: g.tarjetaId, enPresupuesto: !!g.enPresupuesto } : {}), ...(g.ahorroId ? { ahorroId: g.ahorroId } : {}),
+      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor, ...(g.tarjetaId ? { tarjetaId: g.tarjetaId, enPresupuesto: !!g.enPresupuesto } : {}), ...(g.ahorroId ? { ahorroId: g.ahorroId } : {}), ...(g.invId ? { invId: g.invId } : {}), ...(g.deudaId ? { deudaId: g.deudaId, deudaAplicado: g.deudaAplicado || 0 } : {}),
     }));
     const ingresoExtraCiclo = ingresosExtra
       .filter(ie => cicloDeFechaStr(ie.fecha) === cicloGuardado)
@@ -5441,7 +5441,7 @@ const calcGastoCategoriaMes = nombreCategoria => {
     if (g.categoria === nombreCategoria && cicloDeGasto(g) === ciclo && !g.fuera) total += g.cantidad;
   });
   // Gastos únicos del ciclo ya pagados también cuentan para el límite
-  gastosUnicosMes.forEach(g => { if (!g.tarjetaId && !g.ahorroId && g.categoria === nombreCategoria && g.cicloInicio === ciclo && g.pagado) total += g.valor || 0; });
+  gastosUnicosMes.forEach(g => { if (!g.tarjetaId && !g.ahorroId && !g.invId && !g.deudaId && g.categoria === nombreCategoria && g.cicloInicio === ciclo && g.pagado) total += g.valor || 0; });
   return total;
 };
 
@@ -5759,7 +5759,7 @@ const calcInforme503020 = () => {
 
   gastosFijos.filter(g => g.destino !== 'tarjeta').forEach(g => { totalFijos += g.valor; contar(g.categoria, g.destino, g.valor); });
 
-  gastosUnicosDelCiclo().filter(g => !g.tarjetaId).forEach(g => { totalUnicos += g.valor; contar(g.categoria, g.ahorroId ? 'ahorro' : null, g.valor); });
+  gastosUnicosDelCiclo().filter(g => !g.tarjetaId).forEach(g => { totalUnicos += g.valor; contar(g.categoria, g.ahorroId ? 'ahorro' : g.invId ? 'inversion' : g.deudaId ? 'deuda' : null, g.valor); });
 
   const ingresoTotal = (config.ingresoMensual||0) + ingresosExtraDelCiclo().reduce((s,ie)=>s+ie.monto,0);
   const totalGeneral = totalFijos + totalVariables + totalUnicos;
@@ -6015,7 +6015,30 @@ const renderHistorialPagos = () => {
    GASTOS ÚNICOS DEL MES/CICLO (NUEVO)
 ══════════════════════════════════════════════ */
 // Aporte a un fondo de ahorro desde un gasto único
-const efectoAhorroGU = (g, aplicar) => {
+const efectoAhorroGU = (g, aplicar) => { efectoAhorroGU0(g, aplicar); efectoInvDeuGU(g, aplicar); };
+// Aporte a inversión o pago de deuda desde un gasto único (efecto por diferencia, reversible)
+const efectoInvDeuGU = (g, aplicar) => {
+  if (!g) return;
+  if (g.invId) {
+    const inv = inversiones.find(i => i.id === g.invId);
+    if (aplicar && !g.invAplicado && inv) {
+      const u = inv.precioActual > 0 ? g.valor / inv.precioActual : 0;
+      const total = (inv.cantidad || 0) * (inv.precioProm || 0) + g.valor, cant = (inv.cantidad || 0) + u;
+      if (cant > 0) inv.precioProm = total / cant; inv.cantidad = cant; g.invAplicado = { u, valor: g.valor };
+      guardarInversiones();
+    } else if (!aplicar && g.invAplicado) {
+      if (inv) { const total = inv.cantidad * inv.precioProm - g.invAplicado.valor, cant = inv.cantidad - g.invAplicado.u; inv.cantidad = Math.max(0, cant); if (cant > 0) inv.precioProm = total / cant; guardarInversiones(); }
+      g.invAplicado = null;
+    }
+  }
+  if (g.deudaId) {
+    const d = pasivos.find(x => x.id === g.deudaId);
+    if (aplicar && !g.deudaAplicado && d) { const ap = Math.min(g.valor, +d.saldoActual || 0); d.saldoActual = (+d.saldoActual || 0) - ap; g.deudaAplicado = ap; guardarPasivos(); }
+    else if (!aplicar && g.deudaAplicado) { if (d) { d.saldoActual = (+d.saldoActual || 0) + g.deudaAplicado; guardarPasivos(); } g.deudaAplicado = 0; }
+  }
+  try { renderPatrimonio(); } catch (e) {}
+};
+const efectoAhorroGU0 = (g, aplicar) => {
   if (!g) return;
   if (aplicar) {
     if (!g.ahorroId || g.ahorroMonto) return;
@@ -6029,12 +6052,23 @@ const efectoAhorroGU = (g, aplicar) => {
   guardarAhorros(); try { renderPatrimonio(); } catch (e) {}
 };
 const ajustarFormGU = (cambio) => {
-  const tj = document.getElementById('guTarjeta').value, esAh = tj.startsWith('ah:'), p = tj && !esAh ? prodDe(tj) : null;
+  const tj = document.getElementById('guTarjeta').value, esAh = tj.startsWith('ah:'), esInv = tj.startsWith('inv:'), esDeu = tj.startsWith('deu:');
+  const p = tj && !esAh && !esInv && !esDeu ? prodDe(tj) : null;
   const fondo = esAh ? ahorrosInversiones.find(a => a.id === tj.slice(3)) : null;
-  document.getElementById('guCatRow').style.display = (p || fondo) ? 'none' : '';
+  const inv = esInv ? inversiones.find(i => i.id === tj.slice(4)) : null;
+  const deu = esDeu ? pasivos.find(d => d.id === tj.slice(4)) : null;
+  document.getElementById('guCatRow').style.display = (p || fondo || inv || deu) ? 'none' : '';
   document.getElementById('guEnPresWrap').style.display = p ? '' : 'none';
   const info = document.getElementById('guTjInfo');
-  info.style.display = (p || fondo) ? '' : 'none';
+  info.style.display = (p || fondo || inv || deu) ? '' : 'none';
+  if (inv) {
+    info.textContent = `${inv.nombre}: ${formatCOP(calcInversion(inv).valorActual)}. Al marcarlo pagado se suma a la inversión (con el precio actual) y cuenta como inversión, no como gasto.`;
+    if (cambio) document.getElementById('guNombre').value = 'Aporte a ' + inv.nombre;
+  }
+  if (deu) {
+    info.textContent = `${deu.nombre}: debes ${formatCOP(deu.saldoActual)}${deu.cuotaMensual ? ' · cuota ' + formatCOP(deu.cuotaMensual) : ''}. Al marcarlo pagado baja el saldo de la deuda y cuenta como pago de deudas.`;
+    if (cambio) { document.getElementById('guNombre').value = 'Pago ' + deu.nombre; if (!document.getElementById('guValor').value) document.getElementById('guValor').value = deu.cuotaMensual || deu.saldoActual || ''; }
+  }
   if (fondo) {
     info.textContent = `${fondo.nombre}: ${formatCOP(fondo.actual)}${fondo.objetivo ? ' de ' + formatCOP(fondo.objetivo) : ''}. Al marcarlo pagado se suma al fondo y cuenta como ahorro (sale de tu presupuesto, no es gasto).`;
     if (cambio) document.getElementById('guNombre').value = 'Aporte a ' + fondo.nombre;
@@ -6051,12 +6085,15 @@ const ajustarFormGU = (cambio) => {
 const abrirModalGastoUnico = (id=null) => {
   guEditandoId = id;
   const tjs = (typeof cuentasData !== 'undefined') ? cuentasData.productos.filter(esCredito) : [];
-  document.getElementById('guTipoWrap').style.display = (tjs.length || ahorrosInversiones.length) ? '' : 'none';
+  const grp = (lab, items) => items.length ? `<optgroup label="${lab}">${items.join('')}</optgroup>` : '';
+  document.getElementById('guTipoWrap').style.display = (tjs.length || ahorrosInversiones.length || inversiones.length || pasivos.length) ? '' : 'none';
   document.getElementById('guTarjeta').innerHTML = '<option value="">Un gasto</option>'
-    + ahorrosInversiones.map(a => `<option value="ah:${a.id}">Aporte a ${_escC(a.nombre)}</option>`).join('')
-    + tjs.map(p => `<option value="${p.id}">Pago de ${_escC(p.nombre)}</option>`).join('');
+    + grp('Aportar a ahorro', ahorrosInversiones.map(a => `<option value="ah:${a.id}">Aporte a ${_escC(a.nombre)}</option>`))
+    + grp('Aportar a inversión', inversiones.map(i => `<option value="inv:${i.id}">Aporte a ${_escC(i.nombre)}</option>`))
+    + grp('Pagar una deuda', pasivos.map(d => `<option value="deu:${d.id}">Pago de ${_escC(d.nombre)}</option>`))
+    + grp('Pagar una tarjeta', tjs.map(p => `<option value="${p.id}">Pago de ${_escC(p.nombre)}</option>`));
   const gEd = id ? gastosUnicosMes.find(x=>x.id===id) : null;
-  document.getElementById('guTarjeta').value = gEd && gEd.tarjetaId ? gEd.tarjetaId : gEd && gEd.ahorroId ? 'ah:' + gEd.ahorroId : '';
+  document.getElementById('guTarjeta').value = !gEd ? '' : gEd.tarjetaId ? gEd.tarjetaId : gEd.ahorroId ? 'ah:' + gEd.ahorroId : gEd.invId ? 'inv:' + gEd.invId : gEd.deudaId ? 'deu:' + gEd.deudaId : '';
   document.getElementById('guEnPres').checked = !!(gEd && gEd.enPresupuesto);
   document.getElementById('guCategoria').innerHTML = optsCats(id ? (gastosUnicosMes.find(x=>x.id===id)||{}).categoria : null);
   const elim = document.getElementById('btnElimGastoUnico');
@@ -6093,10 +6130,14 @@ const guardarGastoUnico = () => {
   const cuentaId = document.getElementById('guCuenta').value || null;
   const tipoSel = document.getElementById('guTarjeta').value || '';
   const ahorroId = tipoSel.startsWith('ah:') ? tipoSel.slice(3) : null;
-  const tarjetaId = tipoSel && !ahorroId ? tipoSel : null;
+  const invId = tipoSel.startsWith('inv:') ? tipoSel.slice(4) : null;
+  const deudaId = tipoSel.startsWith('deu:') ? tipoSel.slice(4) : null;
+  const tarjetaId = tipoSel && !ahorroId && !invId && !deudaId ? tipoSel : null;
+  const catDeu = (config.categorias.find(c => c.grupo === 'deuda') || {}).nombre || 'Crédito';
+  const catInv = (config.categorias.find(c => c.grupo === 'ahorro' && /invers/i.test(c.nombre)) || config.categorias.find(c => c.grupo === 'ahorro') || {}).nombre || 'Inversiones';
   const enPresupuesto = !!(tarjetaId && document.getElementById('guEnPres').checked);
   const catAh = (config.categorias.find(c => c.grupo === 'ahorro' && /ahorro/i.test(c.nombre)) || config.categorias.find(c => c.grupo === 'ahorro') || {}).nombre || 'Ahorro';
-  const catFinal = tarjetaId ? 'Crédito' : ahorroId ? catAh : categoria;
+  const catFinal = tarjetaId ? 'Crédito' : ahorroId ? catAh : invId ? catInv : deudaId ? catDeu : categoria;
   if (guEditandoId) {
     const idx = gastosUnicosMes.findIndex(g=>g.id===guEditandoId);
     if (idx!==-1) {
@@ -6104,7 +6145,7 @@ const guardarGastoUnico = () => {
       if (ant.cuentaMonto && prodDe(ant.cuentaId)) { cambiarSaldo(prodDe(ant.cuentaId), ant.cuentaMonto); ant.cuentaMonto = 0; }
       if (ant.tarjetaPago && ant.tarjetaId) { revertirPagoTarjeta(ant.tarjetaId, ant.tarjetaPago); ant.tarjetaPago = 0; }
       efectoAhorroGU(ant, false);
-      gastosUnicosMes[idx] = { ...ant, nombre, categoria: catFinal, valor, cuentaId, tarjetaId, enPresupuesto, ahorroId };
+      gastosUnicosMes[idx] = { ...ant, nombre, categoria: catFinal, valor, cuentaId, tarjetaId, enPresupuesto, ahorroId, invId, deudaId };
       const nu = gastosUnicosMes[idx];
       if (nu.pagado) efectoAhorroGU(nu, true);
       if (nu.pagado && cuentaId && prodDe(cuentaId)) { const a0 = +prodDe(cuentaId).saldo || 0; cambiarSaldo(prodDe(cuentaId), -valor); nu.cuentaMonto = a0 - (+prodDe(cuentaId).saldo || 0); }
@@ -6112,7 +6153,7 @@ const guardarGastoUnico = () => {
       guardarCuentas(); renderCuentas();
     }
   } else {
-    gastosUnicosMes.push({ id:genId(), nombre, categoria: catFinal, valor, cicloInicio: cicloActualInicio(), pagado: false, cuentaId, tarjetaId, enPresupuesto, ahorroId });
+    gastosUnicosMes.push({ id:genId(), nombre, categoria: catFinal, valor, cicloInicio: cicloActualInicio(), pagado: false, cuentaId, tarjetaId, enPresupuesto, ahorroId, invId, deudaId });
   }
   guardarGastosUnicosMes();
   cerrarModalGastoUnico();
@@ -6159,7 +6200,7 @@ const renderGastosUnicos = () => {
           <div class="inv-cat-icon">${catIco(g.categoria)}</div>
           <div onclick="abrirModalGastoUnico('${g.id}')" style="cursor:pointer">
             <div class="inv-nombre">${g.nombre}</div>
-            <div class="inv-meta">${g.ahorroId ? 'Aporte a ' + ((ahorrosInversiones.find(a => a.id === g.ahorroId) || {}).nombre || 'ahorro') : g.tarjetaId ? 'Pago de tarjeta' + (g.enPresupuesto ? ' · descuenta presupuesto' : '') : g.categoria}${g.pagado ? ' · ✓ pagado' : ' · pendiente'}</div>
+            <div class="inv-meta">${g.ahorroId ? 'Aporte a ' + ((ahorrosInversiones.find(a => a.id === g.ahorroId) || {}).nombre || 'ahorro') : g.invId ? 'Aporte a ' + ((inversiones.find(i => i.id === g.invId) || {}).nombre || 'inversión') : g.deudaId ? 'Pago de ' + ((pasivos.find(x => x.id === g.deudaId) || {}).nombre || 'deuda') : g.tarjetaId ? 'Pago de tarjeta' + (g.enPresupuesto ? ' · descuenta presupuesto' : '') : g.categoria}${g.pagado ? ' · ✓ pagado' : ' · pendiente'}</div>
           </div>
         </div>
         <div class="inv-rent" onclick="abrirModalGastoUnico('${g.id}')" style="cursor:pointer"><div class="inv-rent-pct neg">${formatCOP(g.valor)}</div></div>
@@ -6990,6 +7031,7 @@ const togglePagoUnico = id => {
     else if (g.tarjetaPago) { revertirPagoTarjeta(g.tarjetaId, g.tarjetaPago); g.tarjetaPago = 0; }
     guardarCuentas(); renderCuentas();
   }
+  if (g.invId || g.deudaId) { efectoInvDeuGU(g, g.pagado); const dn = g.invId ? (inversiones.find(i => i.id === g.invId) || {}).nombre : (pasivos.find(x => x.id === g.deudaId) || {}).nombre; if (g.pagado && dn) msgTj = g.invId ? ` · ${formatCOP(g.valor)} sumados a ${dn}` : ` · ${formatCOP(g.deudaAplicado || 0)} abonados a ${dn}`; }
   if (g.ahorroId) { efectoAhorroGU(g, g.pagado); const fa = ahorrosInversiones.find(a => a.id === g.ahorroId); if (g.pagado && fa) msgTj = ` · ${formatCOP(g.valor)} sumados a ${fa.nombre}`; }
   guardarGastosUnicosMes();
   if (navigator.vibrate) navigator.vibrate(30);
@@ -8307,7 +8349,11 @@ const datosCicloInforme = (ciclo, lista = listaCiclosInforme()) => {
   const movs = [];
   fijos.forEach(g => movs.push({ tipo: 'fijo', origen: 'Gasto fijo', fecha: null, categoria: g.categoria, nombre: g.nombre, monto: g.valor || 0, destino: g.destino || 'gasto', destinoId: g.destinoId, dest: nombreDestinoGF(g) }));
   variables.forEach(g => { const tj = g.compraId && g.cuentaId && prodDe(g.cuentaId) ? prodDe(g.cuentaId).nombre : ''; movs.push({ tipo: 'variable', origen: 'Gasto variable', fecha: g.fecha, categoria: g.categoria, nombre: (g.nota || '') + (tj ? (g.nota ? ' · ' : '') + 'tarjeta ' + tj : '') + (g.fuera ? ' · fuera del presupuesto' : ''), monto: g.cantidad || 0, destino: 'gasto', tj }); });
-  unicos.forEach(g => movs.push({ tipo: 'unico', origen: g.ahorroId ? 'Aporte (gasto único)' : 'Gasto único', fecha: null, categoria: g.categoria, nombre: g.nombre, monto: g.valor || 0, destino: g.ahorroId ? 'ahorro' : 'gasto', ...(g.ahorroId ? { destinoId: g.ahorroId, dest: (ahorrosInversiones.find(a => a.id === g.ahorroId) || {}).nombre } : {}) }));
+  unicos.forEach(g => {
+    const dTipo = g.ahorroId ? 'ahorro' : g.invId ? 'inversion' : g.deudaId ? 'deuda' : 'gasto', dId = g.ahorroId || g.invId || g.deudaId;
+    const dNom = g.ahorroId ? (ahorrosInversiones.find(a => a.id === g.ahorroId) || {}).nombre : g.invId ? (inversiones.find(i => i.id === g.invId) || {}).nombre : g.deudaId ? (pasivos.find(x => x.id === g.deudaId) || {}).nombre : null;
+    movs.push({ tipo: 'unico', origen: dTipo === 'gasto' ? 'Gasto único' : dTipo === 'deuda' ? 'Pago de deuda (gasto único)' : 'Aporte (gasto único)', fecha: null, categoria: g.categoria, nombre: g.nombre, monto: g.deudaAplicado != null && g.deudaId ? (g.deudaAplicado || g.valor || 0) : (g.valor || 0), destino: dTipo, ...(dId ? { destinoId: dId, dest: dNom } : {}) });
+  });
   extras.filter(ie => esAporte(ie.destino) && ie.destinoId).forEach(ie => movs.push({ tipo: 'extra', origen: 'Ingreso extra', fecha: ie.fecha, categoria: null, nombre: ie.nombre || 'Ingreso extra', monto: ie.monto || 0, destino: ie.destino, destinoId: ie.destinoId, dest: nombreDestinoGF(ie) }));
   movs.forEach(m => { m.grupo = grupoDeGasto(m.categoria, m.destino); });
   const suma = arr => arr.reduce((t, m) => t + m.monto, 0);
@@ -9117,7 +9163,7 @@ const confirmarCierreCiclo = () => {
       if (g && !g.pagado) { g.pagado = true; aplicarEfectoGF(g); nPagos++; if (g.destino && g.destino !== 'gasto') conEfecto++; }
     } else {
       const u = gastosUnicosMes.find(x => x.id === c.dataset.id);
-      if (u && !u.pagado && u.ahorroId) efectoAhorroGU(u, true);
+      if (u && !u.pagado && (u.ahorroId || u.invId || u.deudaId)) efectoAhorroGU(u, true);
       if (u && !u.pagado && u.tarjetaId && prodDe(u.tarjetaId)) { u.tarjetaPago = pagarTarjeta(u.tarjetaId, u.valor); guardarCuentas(); }
       if (u && !u.pagado) { u.pagado = true; nPagos++; const pc = u.cuentaId ? prodDe(u.cuentaId) : null; if (pc && !esCredito(pc)) { const a0 = +pc.saldo || 0; cambiarSaldo(pc, -u.valor); u.cuentaMonto = a0 - (+pc.saldo || 0); guardarCuentas(); } }
     }
