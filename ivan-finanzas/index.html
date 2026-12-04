@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.4.3 — "Hoy me pagaron" a la vista */
+/* v6.4.4 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.4.3 — compras de tarjeta con descripción */
+/* v6.4.4 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -3421,7 +3421,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.4.3</div>
+            <div class="config-sublabel">Control financiero personal · v6.4.4</div>
           </div>
         </div>
       </div>
@@ -9581,10 +9581,11 @@ const estadoTarjeta = p => {
   return {
     facturado: fact.reduce((s, x) => s + x.resta, 0), porFacturar: por.reduce((s, x) => s + x.resta, 0),
     vence: fact.length ? fact[0].vence : null, corteSig: sigCorte, venceSig: vencimientoDeCorte(sigCorte, corte, pago),
-    total: Math.max(0, Math.round(totalCargos - (+p.pagado || 0))), totalCargos: Math.round(totalCargos)
+    total: Math.max(0, Math.round(totalCargos - (+p.pagado || 0))), totalCargos: Math.round(totalCargos),
+    aFavor: Math.max(0, Math.round((+p.pagado || 0) - totalCargos))
   };
 };
-const sincTarjeta = p => { const e = estadoTarjeta(p); if ((+p.pagado || 0) > e.totalCargos) p.pagado = Math.max(0, e.totalCargos); p.saldo = estadoTarjeta(p).total; };
+const sincTarjeta = p => { if ((+p.pagado || 0) < 0) p.pagado = 0; p.saldo = estadoTarjeta(p).total; };
 const agregarCompraTarjeta = (cardId, c) => {
   const p = prodDe(cardId); if (!p) return null;
   const compra = { id: genId(), cuentaId: cardId, fecha: c.fecha, monto: Math.round(c.monto), origen: c.origen || 'compra', categoria: c.categoria || '', nota: c.nota || '' };
@@ -9717,7 +9718,7 @@ const renderTarjetasDeudas = () => {
       const sub = [sinDet && !c.categoria && !notaReal ? 'sin detalle · toca para describir' : (c.categoria || ''), _fmtCorta(c.fecha)].filter(Boolean).join(' · ');
       return `<div class="tj-compra" onclick="abrirCompraTj('${c.id}')"><span class="tj-ci">${c.categoria ? catIco(c.categoria) : '<svg class="ico cat-ico" aria-hidden="true"><use href="#i-receipt"/></svg>'}</span><div class="tj-cd"><b>${_escC(titulo)}</b><span>${_escC(sub)}</span></div><div class="tj-cv">${formatCOP(c.rest)}${c.rest < c.monto ? `<small>de ${formatCOP(c.monto)}</small>` : ''}</div></div>`;
     }).join('');
-    if (e.total <= 0) return `<div class="tj-bloque tj-vacia" onclick="abrirModalCuenta('${p.id}')"><div class="tj-top" style="margin:0">${ent ? avatarEnt(ent, true) : ''}<div class="tj-bt" style="margin:0;flex:1">${_escC(p.nombre)}</div><span style="font-size:12px;color:var(--muted)">Sin deuda</span></div></div>`;
+    if (e.total <= 0) return `<div class="tj-bloque tj-vacia" onclick="abrirModalCuenta('${p.id}')"><div class="tj-top" style="margin:0">${ent ? avatarEnt(ent, true) : ''}<div class="tj-bt" style="margin:0;flex:1">${_escC(p.nombre)}</div><span style="font-size:12px;color:var(--muted)">${e.aFavor > 0 ? 'Saldo a favor ' + formatCOP(e.aFavor) : 'Sin deuda'}</span></div></div>`;
     return `<div class="tj-bloque"><div class="tj-top">${ent ? avatarEnt(ent, true) : ''}<div class="tj-bt" style="margin:0;flex:1">${_escC(p.nombre)}</div><div class="tj-tot">${formatCOP(e.total)}</div></div>
       <div class="tj-f"><span>${e.facturado > 0 ? 'Extracto: pagar antes del ' + _fmtCorta(e.vence) : 'Sin extracto pendiente'}</span><b${e.facturado > 0 ? '' : ' style="color:var(--muted)"'}>${formatCOP(e.facturado)}</b></div>
       <div class="tj-f"><span>Por facturar (corte ${_fmtCorta(e.corteSig)})</span><b>${formatCOP(e.porFacturar)}</b></div>
