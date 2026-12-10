@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.4.7 — "Hoy me pagaron" a la vista */
+/* v6.5.0 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.4.7 — compras de tarjeta con descripción */
+/* v6.5.0 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -1971,6 +1971,20 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 .reg-fuera b{display:block;color:var(--text,#e8ecf5);font-weight:500;font-size:13px}
 .reg-fuera:has(input:checked){border-color:var(--accent,#cda149);background:rgba(205,161,73,.06)}
 :root[data-theme="light"] .reg-fuera b{color:#17203a}
+
+/* v6.5 — reserva para tarjetas */
+.cta-res-tj{display:block;font-size:11px;font-weight:400;color:var(--accent,#cda149);margin-top:2px;text-align:right}
+.cta-res-tj.neg{color:#e0a458}
+.cta-reserva{margin-top:12px;padding:12px 14px;border:1px solid rgba(205,161,73,.35);border-radius:14px;background:rgba(205,161,73,.05)}
+.cta-reserva .cr-t{font-size:12px;color:var(--muted,#8b95b0);margin-bottom:6px;letter-spacing:.3px}
+.cta-reserva .cr-f{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:var(--text-dim,#aab3cc)}
+.cta-reserva .cr-f b{font-variant-numeric:tabular-nums;color:var(--text,#e8ecf5);font-weight:500}
+.cta-reserva .cr-l{border-top:1px solid rgba(255,255,255,.08);margin-top:4px;padding-top:7px}
+.cta-reserva .cr-l b{color:var(--accent,#cda149);font-weight:600;font-size:14px}
+.cta-reserva.neg{border-color:rgba(224,164,88,.6)}
+.cta-reserva.neg .cr-l b{color:#e0a458}
+.cta-reserva .cr-av{font-size:11.5px;color:#e0a458;margin-top:6px;line-height:1.4}
+:root[data-theme="light"] .cta-reserva .cr-f b{color:#17203a}
 </style>
 </head>
 <body>
@@ -2484,6 +2498,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
       <div class="form-row" style="margin-top:12px"><label class="form-label">Cupo total (opcional)</label>
         <div class="amount-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="ctaCupo" placeholder="0" inputmode="numeric" /></div></div>
     </div>
+    <label class="reg-fuera" id="ctaPrincipalRow" style="display:none"><input type="checkbox" id="ctaPrincipal"><span><b>Cuenta principal</b>Aquí se muestra cuánto de tu saldo está reservado para pagar las tarjetas.</span></label>
     <div class="form-row" id="ctaFondoRow" style="display:none"><label class="form-label">Conectar con un fondo de ahorro</label>
       <select class="form-input" id="ctaFondo" onchange="notaFondoCuenta()"></select>
       <p id="ctaFondoNota" style="font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.5"></p></div>
@@ -3421,7 +3436,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.4.7</div>
+            <div class="config-sublabel">Control financiero personal · v6.5.0</div>
           </div>
         </div>
       </div>
@@ -4257,7 +4272,7 @@ const cargarDatos = () => {
     necesitaGuardar = true;
     guardarGastosFijos(); guardarGastosUnicosMes(); guardarHistorial(); guardarSemana();
   }
-  // Migración v6.4.7: el cambio del día de cobro (22 → 25) hecho con una versión vieja dejó fechas de oct 22–24 en un ciclo "25 sep".
+  // Migración v6.5.0: el cambio del día de cobro (22 → 25) hecho con una versión vieja dejó fechas de oct 22–24 en un ciclo "25 sep".
   if (config.diaCobro === 25 && !config.cicloEspecial && historialPagos.some(h => h.ciclo === '2026-10-25') && historial.some(w => w.inicioCiclo === '2026-10-22')) {
     config.cicloEspecial = { inicio: '2026-10-25', fin: '2026-11-22', diaPrevio: 22 }; necesitaGuardar = true;
   }
@@ -9535,7 +9550,7 @@ iniciarHuella();
 let cuentasData = { entidades: [], productos: [], movs: [], compras: [], ultima: {} };
 const guardarCuentas = () => { try { localStorage.setItem('cuentas', JSON.stringify(cuentasData)); } catch (e) {} };
 const cargarCuentas = () => {
-  try { const r = localStorage.getItem('cuentas'); if (r) { const d = JSON.parse(r); cuentasData = { entidades: d.entidades || [], productos: d.productos || [], movs: d.movs || [], compras: d.compras || [], ultima: d.ultima || {} }; } } catch (e) {}
+  try { const r = localStorage.getItem('cuentas'); if (r) { const d = JSON.parse(r); cuentasData = { entidades: d.entidades || [], productos: d.productos || [], movs: d.movs || [], compras: d.compras || [], ultima: d.ultima || {}, principal: d.principal || '' }; } } catch (e) {}
   // Migración v5.16: tarjetas sin fechas / sin cargos
   let cambio = false;
   cuentasData.productos.filter(p => p.tipo === 'credito').forEach(p => {
@@ -9760,6 +9775,22 @@ const renderTarjetasDeudas = () => {
 };
 
 /* — Render — */
+/* Cuenta principal: parte del saldo reservada para pagar las tarjetas */
+const cuentaPrincipal = () => {
+  const pr = cuentasData.principal;
+  if (pr === '__ninguna') return null;
+  if (pr && prodDe(pr) && !esCredito(prodDe(pr))) return prodDe(pr);
+  const s = cuentasData.ultima && cuentasData.ultima.sueldo; if (s && prodDe(s) && !esCredito(prodDe(s))) return prodDe(s);
+  return cuentasData.productos.find(p => p.tipo === 'ahorros') || null;
+};
+const bloqueReserva = rv => `<div class="cta-reserva${rv.libre < 0 ? ' neg' : ''}">
+  <div class="cr-t">${_escC(rv.p.nombre)}</div>
+  <div class="cr-f"><span>Saldo</span><b>${formatCOP(rv.p.saldo)}</b></div>
+  <div class="cr-f"><span>Reservado para tarjetas</span><b>−${formatCOP(rv.r)}</b></div>
+  <div class="cr-f cr-l"><span>Libre de verdad</span><b>${formatCOP(rv.libre)}</b></div>
+  ${rv.libre < 0 ? `<div class="cr-av">La cuenta no alcanza para pagar lo que debes en tarjetas: faltan ${formatCOP(-rv.libre)}.</div>` : ''}
+</div>`;
+const reservaTarjetas = () => { const p = cuentaPrincipal(), r = totalTarjetas(); return p && r > 0 ? { p, r, libre: (+p.saldo || 0) - r } : null; };
 const lineaProd = p => {
   if (esCredito(p)) {
     const e = estadoTarjeta(p), cupo = +p.cupo || 0;
@@ -9769,7 +9800,8 @@ const lineaProd = p => {
              v: `<div class="cta-prod-v deuda">${formatCOP(e.total)}<small>${sub}</small></div>` };
   }
   const f = p.fondoId ? ahorrosInversiones.find(a => a.id === p.fondoId) : null;
-  return { n: `<div class="cta-prod-n">${_escC(p.nombre)}<small>${TIPOS_CUENTA[p.tipo] || ''}${f ? ' · conectada a ' + _escC(f.nombre) : ''}</small></div>`, v: `<div class="cta-prod-v">${formatCOP(p.saldo)}</div>` };
+  const rv = reservaTarjetas(), esPr = rv && rv.p.id === p.id;
+  return { n: `<div class="cta-prod-n">${_escC(p.nombre)}<small>${TIPOS_CUENTA[p.tipo] || ''}${f ? ' · conectada a ' + _escC(f.nombre) : ''}</small></div>`, v: `<div class="cta-prod-v">${formatCOP(p.saldo)}${esPr ? `<small class="cta-res-tj${rv.libre < 0 ? ' neg' : ''}">${formatCOP(rv.r)} para tarjetas · libre ${formatCOP(rv.libre)}</small>` : ''}</div>` };
 };
 const renderTarjetasLinea = () => {
   const lineas = cuentasData.productos.filter(esCredito).map(p => {
@@ -9793,7 +9825,7 @@ const renderCuentasInicio = () => {
       cuentasData.entidades.map(e => {
         const t = totalEnt(e.id), u = usadoEnt(e.id), hay = prodsDeEnt(e.id).some(p => !esCredito(p));
         return `<div class="cta-ini-row" onclick="abrirDetalleEnt('${e.id}')">${avatarEnt(e, true)}<div class="n">${_escC(e.nombre)}</div><div class="v">${hay ? formatCOP(t) : formatCOP(u)}${!hay ? '<span style="color:var(--muted);font-weight:400;font-size:11px"> usado</span>' : ''}</div></div>`;
-      }).join('') + (tarj > 0 ? `<div style="font-size:11.5px;color:var(--muted);margin-top:8px">Tarjetas de crédito usadas: ${formatCOP(tarj)}</div>` : '');
+      }).join('') + (() => { const rv = reservaTarjetas(); return rv ? bloqueReserva(rv) : (tarj > 0 ? `<div style="font-size:11.5px;color:var(--muted);margin-top:8px">Tarjetas de crédito usadas: ${formatCOP(tarj)}</div>` : ''); })();
   }
   renderTarjetasLinea();
   try { renderAvisos(); } catch (e) {}
@@ -9803,7 +9835,8 @@ const renderCuentas = () => {
   if (lista) {
     document.getElementById('ctaTotal').textContent = formatCOP(totalCuentas());
     const tarj = totalTarjetas();
-    document.getElementById('ctaSub').textContent = tarj > 0 ? 'Deuda en tarjetas: ' + formatCOP(tarj) : '';
+    const rvC = reservaTarjetas();
+    document.getElementById('ctaSub').textContent = tarj > 0 ? 'Deuda en tarjetas: ' + formatCOP(tarj) + (rvC ? ` · libre en ${rvC.p.nombre}: ${formatCOP(rvC.libre)}` : '') : '';
     if (!cuentasData.entidades.length) {
       lista.innerHTML = `<div class="empty-state"><div class="icon"><svg class="ico" aria-hidden="true"><use href="#i-bank"/></svg></div><p>Aún no tienes cuentas.<br>Puedes crear las tuyas (BBVA, Nu, Nequi y efectivo) y luego poner el saldo de cada una.</p><button class="btn-primary" style="margin-top:14px;width:auto;padding:0 22px" onclick="crearCuentasIniciales()">Crear mis cuentas</button></div>`;
     } else {
@@ -9891,6 +9924,7 @@ const ajustarFormCuenta = () => {
   document.getElementById('ctaSaldoRow').style.display = cred ? 'none' : '';
   document.getElementById('ctaTarjetaRows').style.display = cred ? '' : 'none';
   document.getElementById('ctaFondoRow').style.display = t === 'cajita' ? '' : 'none';
+  document.getElementById('ctaPrincipalRow').style.display = cred ? 'none' : '';
   if (t === 'cajita') {
     const cur = document.getElementById('ctaFondo').value;
     document.getElementById('ctaFondo').innerHTML = '<option value="">Ninguno (independiente)</option>' + ahorrosInversiones.map(a => `<option value="${a.id}">${_escC(a.nombre)}</option>`).join('');
@@ -9913,6 +9947,7 @@ const abrirModalCuenta = (id, entidadId) => {
   if (p && esCredito(p)) { const e = estadoTarjeta(p); document.getElementById('ctaFact').value = e.facturado; document.getElementById('ctaPorFact').value = e.porFacturar; }
   else { document.getElementById('ctaFact').value = ''; document.getElementById('ctaPorFact').value = ''; }
   document.getElementById('ctaFondo').value = '';
+  document.getElementById('ctaPrincipal').checked = !!(p && cuentaPrincipal() && cuentaPrincipal().id === p.id);
   document.getElementById('btnElimCuenta').style.display = p ? 'block' : 'none';
   ajustarFormCuenta(); document.getElementById('modalCuenta').classList.add('open');
 };
@@ -9922,6 +9957,7 @@ const guardarCuenta = () => {
   const nombre = document.getElementById('ctaNombre').value.trim() || TIPOS_CUENTA[tipo];
   const num = id => Math.max(0, Math.round(parseFloat(document.getElementById(id).value) || 0));
   let p = ctaEditId ? prodDe(ctaEditId) : null;
+  const quierePrincipal = document.getElementById('ctaPrincipal').checked;
   if (tipo === 'credito') {
     const corteDia = Math.min(31, Math.max(1, parseInt(document.getElementById('ctaCorte').value) || 30)), pagoDia = Math.min(31, Math.max(1, parseInt(document.getElementById('ctaPagoDia').value) || 15));
     const cupo = num('ctaCupo') || null, F = num('ctaFact'), P = num('ctaPorFact');
@@ -9941,6 +9977,7 @@ const guardarCuenta = () => {
       cuentasData.productos.push(p);
     }
   }
+  if (p && !esCredito(p)) { if (quierePrincipal) cuentasData.principal = p.id; else if (cuentaPrincipal() && cuentaPrincipal().id === p.id) cuentasData.principal = '__ninguna'; }
   guardarCuentas(); cerrarModalCuenta(); renderCuentas();
   if (document.getElementById('modalDetalleEnt').classList.contains('open')) abrirDetalleEnt(entidadId);
   mostrarToast('Cuenta guardada');
@@ -10077,7 +10114,7 @@ window._efectoCuentasGF = {
   }
 };
 window.sincCajitasDesdeFondos();
-// Migración v6.4.7: pagos de tarjeta "descontar del presupuesto" ya pagados: solo descuentan lo de compras fuera del presupuesto
+// Migración v6.5.0: pagos de tarjeta "descontar del presupuesto" ya pagados: solo descuentan lo de compras fuera del presupuesto
 setTimeout(() => { try { let ch = false; gastosUnicosMes.forEach(g => { if (g.tarjetaId && g.enPresupuesto && g.pagado && g.presMonto == null) { g.presMonto = Math.min(g.valor, fueraPendienteTarjeta(g.tarjetaId, g.id)); ch = true; } }); if (ch) { guardarGastosUnicosMes(); renderTodo(); renderGastosFijos(); } } catch (e) {} }, 700);
 window.addEventListener('pageshow', () => { try { renderCuentas(); } catch (e) {} });
 
