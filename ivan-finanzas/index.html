@@ -1948,12 +1948,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 /* v6.3 — categorías ocultas */
 .cat-oculta .config-label{opacity:.5}
 
-/* v6.5.0 — "Hoy me pagaron" a la vista */
+/* v6.6.0 — "Hoy me pagaron" a la vista */
 .hero-pago{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:7px 14px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--muted,#8b95b0);font-size:12.5px;font-weight:500;font-family:inherit}
 .hero-pago .ico{font-size:14px}
 .hero-pago.cerca{border-color:var(--accent,#cda149);color:var(--accent,#cda149);background:rgba(205,161,73,.08)}
 
-/* v6.5.0 — compras de tarjeta con descripción */
+/* v6.6.0 — compras de tarjeta con descripción */
 .tj-compra{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
 .tj-ci{font-size:20px;color:var(--text-dim,#aab3cc);display:flex}
 .tj-ci .cat-ico{margin:0}
@@ -1985,6 +1985,43 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 .cta-reserva.neg .cr-l b{color:#e0a458}
 .cta-reserva .cr-av{font-size:11.5px;color:#e0a458;margin-top:6px;line-height:1.4}
 :root[data-theme="light"] .cta-reserva .cr-f b{color:#17203a}
+
+/* v6.6 — movimientos de cuentas y fondos */
+.mv-head{text-align:left;padding:4px 2px 2px}
+.mv-lab{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+.mv-big{font-size:30px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.mv-sub{font-size:12.5px;color:var(--text-dim)}
+.mv-head .pos,.mv-ciclo .pos,.mv-tot .pos,.mv-v.pos{color:#7fc79a}
+.mv-head .neg,.mv-ciclo .neg,.mv-tot .neg,.mv-v.neg{color:#e07a6a}
+.mv-ciclo{border:1px solid var(--hairline);border-radius:14px;margin-bottom:10px;background:rgba(255,255,255,.02);overflow:hidden}
+.mv-ciclo summary{list-style:none;cursor:pointer;padding:12px 14px}
+.mv-ciclo summary::-webkit-details-marker{display:none}
+.mv-c-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--text)}
+.mv-c-top em{font-style:normal;font-size:10.5px;color:#cda149;border:1px solid rgba(205,161,73,.4);border-radius:8px;padding:1px 6px;margin-left:6px}
+.mv-c-top b{font-size:16px;font-variant-numeric:tabular-nums}
+.mv-c-nums{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.mv-c-nums b{color:var(--text-dim);font-weight:500;font-variant-numeric:tabular-nums}
+.mv-row{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:11.5px;color:var(--muted)}
+.mv-row span{width:62px;flex:none}.mv-row b{min-width:92px;text-align:right;color:var(--text-dim);font-weight:500;font-variant-numeric:tabular-nums}
+.mv-bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden}
+.mv-bar i{display:block;height:100%;border-radius:3px}.mv-bar i.ap{background:#7fc79a}.mv-bar i.re{background:#e07a6a}
+.mv-c-aj{font-size:11px;color:var(--muted);margin-top:6px}
+.mv-ver{font-size:11px;color:#cda149;margin-top:8px}
+.mv-ciclo[open] .mv-ver{display:none}
+.mv-list{border-top:1px solid var(--hairline);padding:2px 14px 6px}
+.mv-it{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--hairline);font-size:12.5px}
+.mv-it:last-child{border-bottom:0}
+.mv-d{width:44px;flex:none;color:var(--muted);font-size:11.5px;padding-top:1px}
+.mv-t{flex:1;color:var(--text);min-width:0}.mv-t small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.mv-v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.mv-v small{display:block;font-weight:400;color:var(--muted);font-size:10.5px}
+.mv-tot{margin-top:6px;padding:12px 14px;border-radius:14px;border:1px solid rgba(205,161,73,.3)}
+.mv-tot>div{display:flex;justify-content:space-between;font-size:13px;color:var(--text-dim);padding:2px 0}
+.mv-tot b{font-variant-numeric:tabular-nums;color:var(--text);font-weight:500}
+.mv-tot .l{border-top:1px solid var(--hairline);margin-top:4px;padding-top:6px}.mv-tot .l b{color:#cda149;font-weight:600}
+.mv-tot .mv-ini{display:block;font-size:11px;color:var(--muted);margin-top:6px}
+:root[data-theme="light"] .mv-head .pos,:root[data-theme="light"] .mv-ciclo .pos,:root[data-theme="light"] .mv-v.pos{color:#2e8a57}
+:root[data-theme="light"] .mv-head .neg,:root[data-theme="light"] .mv-ciclo .neg,:root[data-theme="light"] .mv-v.neg{color:#c0493a}
+:root[data-theme="light"] .mv-bar,:root[data-theme="light"] .mv-ciclo{background:rgba(0,0,0,.03)}
 </style>
 </head>
 <body>
@@ -2566,6 +2603,16 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
       <button class="modal-close" onclick="cerrarDetalleEnt()"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div id="detEntBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalMovs">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="movsTitulo">Movimientos</span>
+      <button class="modal-close" onclick="cerrarMovs()"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="movsBody"></div>
   </div>
 </div>
 
@@ -3436,7 +3483,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v6.5.0</div>
+            <div class="config-sublabel">Control financiero personal · v6.6.0</div>
           </div>
         </div>
       </div>
@@ -4146,11 +4193,11 @@ const verificarMesGF = () => {
     const snapshot = gastosFijos.filter(g => g.pagado).map(g => ({
       id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor,
       dia: g.dia, metodo: g.metodo, nota: g.nota,
-      destino: g.destino, destinoId: g.destinoId, pagado: g.pagado, ...(g.tarjetaPago ? { tarjetaPago: g.tarjetaPago } : {}), ...(g.cuentaId ? { cuentaId: g.cuentaId } : {}),
+      destino: g.destino, destinoId: g.destinoId, pagado: g.pagado, ...(g.tarjetaPago ? { tarjetaPago: g.tarjetaPago } : {}), ...(g.cuentaId ? { cuentaId: g.cuentaId, cuentaMonto: g.cuentaMonto || 0 } : {}), ...(g.fechaPago ? { fechaPago: g.fechaPago } : {}),
     }));
     const unicosDelCicloQueCierra = gastosUnicosMes.filter(g => g.cicloInicio === cicloGuardado);
     const unicosSnapshot = unicosDelCicloQueCierra.filter(g => g.pagado).map(g => ({
-      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor, ...(g.tarjetaId ? { tarjetaId: g.tarjetaId, enPresupuesto: !!g.enPresupuesto, tarjetaPago: g.tarjetaPago || 0, ...(g.presMonto != null ? { presMonto: g.presMonto } : {}) } : {}), ...(g.ahorroId ? { ahorroId: g.ahorroId } : {}), ...(g.invId ? { invId: g.invId } : {}), ...(g.deudaId ? { deudaId: g.deudaId, deudaAplicado: g.deudaAplicado || 0 } : {}),
+      id: g.id, nombre: g.nombre, categoria: g.categoria, valor: g.valor, ...(g.tarjetaId ? { tarjetaId: g.tarjetaId, enPresupuesto: !!g.enPresupuesto, tarjetaPago: g.tarjetaPago || 0, ...(g.presMonto != null ? { presMonto: g.presMonto } : {}) } : {}), ...(g.ahorroId ? { ahorroId: g.ahorroId, ahorroMonto: g.ahorroMonto != null ? g.ahorroMonto : g.valor } : {}), ...(g.cuentaId ? { cuentaId: g.cuentaId, cuentaMonto: g.cuentaMonto || 0 } : {}), ...(g.fechaPago ? { fechaPago: g.fechaPago } : {}), ...(g.invId ? { invId: g.invId } : {}), ...(g.deudaId ? { deudaId: g.deudaId, deudaAplicado: g.deudaAplicado || 0 } : {}),
     }));
     const ingresoExtraCiclo = ingresosExtra
       .filter(ie => cicloDeFechaStr(ie.fecha) === cicloGuardado)
@@ -4166,7 +4213,7 @@ const verificarMesGF = () => {
     });
     guardarHistorialPagos();
     // Reiniciar estado de pagados (los fijos se mantienen porque son recurrentes, solo se resetea el check mensual)
-    gastosFijos = gastosFijos.map(g => { const n = { ...g, pagado: false, tarjetaPago: 0, cuentaMonto: 0, compraId: null }; if (n.valorPlan != null) { n.valor = n.valorPlan; n.valorPlan = null; } return n; });
+    gastosFijos = gastosFijos.map(g => { const n = { ...g, pagado: false, tarjetaPago: 0, cuentaMonto: 0, compraId: null, fechaPago: null }; if (n.valorPlan != null) { n.valor = n.valorPlan; n.valorPlan = null; } return n; });
     guardarGastosFijos();
     // Los gastos únicos del ciclo que cierra se descartan de la lista activa siempre (pagados o no):
     // los pagados ya quedaron archivados arriba; los que nunca se marcaron simplemente se pierden,
@@ -4272,7 +4319,7 @@ const cargarDatos = () => {
     necesitaGuardar = true;
     guardarGastosFijos(); guardarGastosUnicosMes(); guardarHistorial(); guardarSemana();
   }
-  // Migración v6.5.0: el cambio del día de cobro (22 → 25) hecho con una versión vieja dejó fechas de oct 22–24 en un ciclo "25 sep".
+  // Migración v6.6.0: el cambio del día de cobro (22 → 25) hecho con una versión vieja dejó fechas de oct 22–24 en un ciclo "25 sep".
   if (config.diaCobro === 25 && !config.cicloEspecial && historialPagos.some(h => h.ciclo === '2026-10-25') && historial.some(w => w.inicioCiclo === '2026-10-22')) {
     config.cicloEspecial = { inicio: '2026-10-25', fin: '2026-11-22', diaPrevio: 22 }; necesitaGuardar = true;
   }
@@ -5689,7 +5736,7 @@ const renderAhorros = () => {
         <div class="ahorro-footer">
           <button class="ahorro-action-btn add" onclick="abrirMovimiento('${a.id}','add')">${ico('plus')} Añadir</button>
           <button class="ahorro-action-btn withdraw" onclick="abrirMovimiento('${a.id}','withdraw')">− Retirar</button>
-          <button class="ahorro-action-btn edit-btn" onclick="abrirModalAhorro('${a.id}')">Editar</button>
+          <button class="ahorro-action-btn edit-btn" onclick="abrirMovsFondo('${a.id}')">Movimientos</button>
         </div>
       </div>`;
   }).join('');
@@ -6580,7 +6627,7 @@ const guardarAhorro = () => {
 
   if (ahorroEditandoId) {
     const idx = ahorrosInversiones.findIndex(a=>a.id===ahorroEditandoId);
-    if (idx!==-1) ahorrosInversiones[idx] = { ...ahorrosInversiones[idx], nombre, tipo, objetivo, actual, fechaObj, color, desc };
+    if (idx!==-1) { const dAct = Math.round(actual - (+ahorrosInversiones[idx].actual || 0)); ahorrosInversiones[idx] = { ...ahorrosInversiones[idx], nombre, tipo, objetivo, actual, fechaObj, color, desc }; if (dAct) logFondo(ahorrosInversiones[idx], dAct, 'ajuste', 'Ajuste manual del saldo'); }
   } else {
     ahorrosInversiones.push({ id:genId(), nombre, tipo, objetivo, actual, fechaObj, color, desc });
   }
@@ -6635,6 +6682,7 @@ const confirmarMovimiento = () => {
   if (idx===-1) return;
   if (movTipo==='add') {
     ahorrosInversiones[idx].actual += cant;
+    logFondo(ahorrosInversiones[idx], cant, 'aporte', 'Aporte manual', (document.getElementById('movNota').value || '').trim());
     // Lo que añades se abona primero al retiro pendiente más antiguo
     let resto = cant, abonado = 0;
     (ahorrosInversiones[idx].retiros || []).filter(r => (r.monto - (r.repuesto || 0)) > 0)
@@ -7053,7 +7101,7 @@ const togglePagoUnico = id => {
   const idx = gastosUnicosMes.findIndex(g=>g.id===id);
   if (idx===-1) return;
   const g = gastosUnicosMes[idx];
-  g.pagado = !g.pagado;
+  g.pagado = !g.pagado; g.fechaPago = g.pagado ? fechaStr(new Date()) : null;
   const pc = g.cuentaId ? prodDe(g.cuentaId) : null;
   if (pc && !esCredito(pc)) {
     if (g.pagado) { const a0 = +pc.saldo || 0; cambiarSaldo(pc, -g.valor); g.cuentaMonto = a0 - (+pc.saldo || 0); }
@@ -8860,6 +8908,8 @@ const rpPaginaAhorro = (d, prev) => {
     </div>
     <h2 class="rp-h2">Movimientos del ciclo</h2>${tabla}
     ${sub ? `<h2 class="rp-h2">Subtotal por destino</h2>${sub}` : ''}
+    ${(() => { const filas = ahorrosInversiones.map(f => ({ f, t: _totFondo(movsFondo(f).filter(x => x.ciclo === d.ciclo)) })).filter(x => x.t.ap || x.t.re);
+      return filas.length ? `<h2 class="rp-h2">Aportes y retiros por fondo</h2><table class="rp-tabla"><thead><tr><th>Fondo</th><th>Aportado</th><th>Retirado</th><th>Neto</th></tr></thead><tbody>${filas.map(x => `<tr><td>${esc(x.f.nombre)}</td><td>${fmtS(x.t.ap)}</td><td>${fmtS(x.t.re)}</td><td><b>${x.t.neto < 0 ? '−' : ''}${fmtS(Math.abs(x.t.neto))}</b></td></tr>`).join('')}</tbody></table>` : ''; })()}
     <h2 class="rp-h2">Retiros de fondos</h2>${rpRetiros(d)}
     <h2 class="rp-h2">Fondo de emergencia</h2>${bloqueEmerg}
     <div class="rp-nota">Suma aportes con destino, ingresos extra aplicados y gastos en categorías del grupo «Ahorro e inversión». Los gastos fijos no guardan fecha de pago.</div>`;
@@ -9212,7 +9262,7 @@ const confirmarCierreCiclo = () => {
       const u = gastosUnicosMes.find(x => x.id === c.dataset.id);
       if (u && !u.pagado && (u.ahorroId || u.invId || u.deudaId)) efectoAhorroGU(u, true);
       if (u && !u.pagado && u.tarjetaId && prodDe(u.tarjetaId)) { if (u.enPresupuesto) u.presMonto = Math.min(u.valor, fueraPendienteTarjeta(u.tarjetaId, u.id)); u.tarjetaPago = pagarTarjeta(u.tarjetaId, u.valor); guardarCuentas(); }
-      if (u && !u.pagado) { u.pagado = true; nPagos++; const pc = u.cuentaId ? prodDe(u.cuentaId) : null; if (pc && !esCredito(pc)) { const a0 = +pc.saldo || 0; cambiarSaldo(pc, -u.valor); u.cuentaMonto = a0 - (+pc.saldo || 0); guardarCuentas(); } }
+      if (u && !u.pagado) { u.pagado = true; u.fechaPago = u.fechaPago || fechaStr(new Date()); nPagos++; const pc = u.cuentaId ? prodDe(u.cuentaId) : null; if (pc && !esCredito(pc)) { const a0 = +pc.saldo || 0; cambiarSaldo(pc, -u.valor); u.cuentaMonto = a0 - (+pc.saldo || 0); guardarCuentas(); } }
     }
   });
   guardarGastosFijos(); guardarGastosUnicosMes();
@@ -9581,7 +9631,7 @@ const avatarEnt = (e, sm) => {
   if (e.logo) return `<div class="cta-av${sm ? ' sm' : ''}" style="background:#fff"><img src="${e.logo}" alt=""></div>`;
   return `<div class="cta-av${sm ? ' sm' : ''}" style="background:${col}26;color:${col};border:1px solid ${col}66">${_escC((e.nombre || '?').trim().charAt(0).toUpperCase())}</div>`;
 };
-const registrarMovCuenta = (m) => { cuentasData.movs.unshift({ id: genId(), fecha: fechaStr(new Date()), ...m }); cuentasData.movs = cuentasData.movs.slice(0, 80); };
+const registrarMovCuenta = (m) => { cuentasData.movs.unshift({ id: genId(), fecha: fechaStr(new Date()), ...m }); cuentasData.movs = cuentasData.movs.slice(0, 3000); };
 const _fmtCorta = f => { const d = parseFecha(f); return d.getDate() + ' ' + ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()]; };
 const _diasHasta = f => Math.round((parseFecha(f) - parseFecha(fechaStr(new Date()))) / 86400000);
 
@@ -9593,7 +9643,7 @@ const cambiarSaldo = (p, delta) => {
   const real = p.saldo - antes;
   if (p.fondoId && !_syncFondo && real) {
     const f = ahorrosInversiones.find(a => a.id === p.fondoId);
-    if (f) { _syncFondo = true; f.actual = Math.max(0, (+f.actual || 0) + real); p.fondoVisto = f.actual; guardarAhorros(); _syncFondo = false; renderPatrimonio(); }
+    if (f) { _syncFondo = true; const fa0 = +f.actual || 0; f.actual = Math.max(0, fa0 + real); if (f.actual !== fa0) logFondo(f, f.actual - fa0, f.actual > fa0 ? 'aporte' : 'retiro', 'Cajita ' + p.nombre); p.fondoVisto = f.actual; guardarAhorros(); _syncFondo = false; renderPatrimonio(); }
   }
 };
 window.sincCajitasDesdeFondos = () => {
@@ -9765,12 +9815,12 @@ const renderTarjetasDeudas = () => {
       const sub = [sinDet && !c.categoria && !notaReal ? 'sin detalle · toca para describir' : (c.categoria || ''), _fmtCorta(c.fecha)].filter(Boolean).join(' · ');
       return `<div class="tj-compra" onclick="abrirCompraTj('${c.id}')"><span class="tj-ci">${c.categoria ? catIco(c.categoria) : '<svg class="ico cat-ico" aria-hidden="true"><use href="#i-receipt"/></svg>'}</span><div class="tj-cd"><b>${_escC(titulo)}</b><span>${_escC(sub)}</span></div><div class="tj-cv">${formatCOP(c.rest)}${c.rest < c.monto ? `<small>de ${formatCOP(c.monto)}</small>` : ''}</div></div>`;
     }).join('');
-    if (e.total <= 0) return `<div class="tj-bloque tj-vacia" onclick="abrirModalCuenta('${p.id}')"><div class="tj-top" style="margin:0">${ent ? avatarEnt(ent, true) : ''}<div class="tj-bt" style="margin:0;flex:1">${_escC(p.nombre)}</div><span style="font-size:12px;color:var(--muted)">${e.aFavor > 0 ? 'Saldo a favor ' + formatCOP(e.aFavor) : 'Sin deuda'}</span></div></div>`;
+    if (e.total <= 0) return `<div class="tj-bloque tj-vacia" onclick="abrirMovsTarjeta('${p.id}')"><div class="tj-top" style="margin:0">${ent ? avatarEnt(ent, true) : ''}<div class="tj-bt" style="margin:0;flex:1">${_escC(p.nombre)}</div><span style="font-size:12px;color:var(--muted)">${e.aFavor > 0 ? 'Saldo a favor ' + formatCOP(e.aFavor) : 'Sin deuda'} · ver movimientos</span></div></div>`;
     return `<div class="tj-bloque"><div class="tj-top">${ent ? avatarEnt(ent, true) : ''}<div class="tj-bt" style="margin:0;flex:1">${_escC(p.nombre)}</div><div class="tj-tot">${formatCOP(e.total)}</div></div>
       <div class="tj-f"><span>${e.facturado > 0 ? 'Extracto: pagar antes del ' + _fmtCorta(e.vence) : 'Sin extracto pendiente'}</span><b${e.facturado > 0 ? '' : ' style="color:var(--muted)"'}>${formatCOP(e.facturado)}</b></div>
       <div class="tj-f"><span>Por facturar (corte ${_fmtCorta(e.corteSig)})</span><b>${formatCOP(e.porFacturar)}</b></div>
       ${gr ? `<div class="min-lab" style="margin:14px 0 4px">Lo que debes en esta tarjeta</div>${gr}` : ''}
-      <div style="display:flex;gap:10px;margin-top:12px"><button class="btn-ghost" style="flex:1;min-height:42px" ${e.total > 0 ? '' : 'disabled'} onclick="abrirModalTransf(null,'${p.id}',${e.facturado || e.total})">Pagar tarjeta</button><button class="btn-ghost" style="flex:0 0 auto;min-height:42px;padding:0 18px" onclick="abrirModalCuenta('${p.id}')">Editar</button></div></div>`;
+      <div style="display:flex;gap:10px;margin-top:12px"><button class="btn-ghost" style="flex:1;min-height:42px" ${e.total > 0 ? '' : 'disabled'} onclick="abrirModalTransf(null,'${p.id}',${e.facturado || e.total})">Pagar tarjeta</button><button class="btn-ghost" style="flex:0 0 auto;min-height:42px;padding:0 14px" onclick="abrirMovsTarjeta('${p.id}')">Movimientos</button></div></div>`;
   }).join('');
 };
 
@@ -9844,7 +9894,7 @@ const renderCuentas = () => {
         const ps = prodsDeEnt(e.id), hay = ps.some(p => !esCredito(p));
         return `<div class="cta-ent">
           <div class="cta-ent-head" onclick="abrirDetalleEnt('${e.id}')">${avatarEnt(e)}<div class="cta-ent-name">${_escC(e.nombre)}<small>${ps.length} ${ps.length === 1 ? 'producto' : 'productos'}</small></div><div class="cta-ent-total">${hay ? formatCOP(totalEnt(e.id)) : ''}</div></div>
-          ${ps.map(p => { const l = lineaProd(p); return `<div class="cta-prod" onclick="abrirModalCuenta('${p.id}')">${l.n}${l.v}</div>`; }).join('')}
+          ${ps.map(p => { const l = lineaProd(p); return `<div class="cta-prod" onclick="${esCredito(p) ? `abrirMovsTarjeta('${p.id}')` : `abrirMovsCuenta('${p.id}')`}">${l.n}${l.v}</div>`; }).join('')}
           <div class="cta-prod" style="color:var(--accent);font-size:13px;font-weight:500" onclick="abrirModalCuenta(null,'${e.id}')">+ Agregar cuenta o tarjeta</div>
         </div>`;
       }).join('');
@@ -10075,7 +10125,7 @@ const abrirDetalleEnt = (id) => {
   const tit = m => ({ ajuste: 'Ajuste de saldo', 'pago-tarjeta': 'Pago de tarjeta', transferencia: 'Transferencia', ingreso: 'Ingreso', sueldo: 'Sueldo' })[m.tipo] || 'Movimiento';
   document.getElementById('detEntBody').innerHTML = `
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">${avatarEnt(e)}<div><div style="font-size:22px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums">${formatCOP(totalEnt(id))}</div><div style="font-size:12px;color:var(--muted)">${usadoEnt(id) > 0 ? 'Tarjetas usadas: ' + formatCOP(usadoEnt(id)) : 'Disponible en esta entidad'}</div></div></div>
-    ${ps.map(p => { const l = lineaProd(p); return `<div class="cta-prod" style="padding-left:2px;padding-right:2px" onclick="cerrarDetalleEnt();abrirModalCuenta('${p.id}')">${l.n}${l.v}</div>`; }).join('')}
+    ${ps.map(p => { const l = lineaProd(p); return `<div class="cta-prod" style="padding-left:2px;padding-right:2px" onclick="cerrarDetalleEnt();${esCredito(p) ? `abrirMovsTarjeta('${p.id}')` : `abrirMovsCuenta('${p.id}')`}">${l.n}${l.v}</div>`; }).join('')}
     <div class="cta-prod" style="padding-left:2px;color:var(--accent);font-size:13px;font-weight:500" onclick="cerrarDetalleEnt();abrirModalCuenta(null,'${id}')">+ Agregar cuenta o tarjeta</div>
     ${ps.filter(esCredito).map(bloqueTarjeta).join('')}
     ${movs.length ? `<div class="min-lab" style="margin:18px 0 4px">Movimientos recientes</div>${movs.map(m => `<div class="cta-mov"><span>${tit(m)} · ${m.fecha}</span><b>${formatCOP(Math.abs(m.monto))}</b></div>`).join('')}` : ''}
@@ -10086,8 +10136,170 @@ const abrirDetalleEnt = (id) => {
   document.getElementById('modalDetalleEnt').classList.add('open');
 };
 const cerrarDetalleEnt = () => document.getElementById('modalDetalleEnt').classList.remove('open');
-['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
+['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj','modalMovs'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
 cargarCuentas(); renderCuentas();
+
+/* ══════════════════════════════════════════════
+   MOVIMIENTOS: CUENTAS Y FONDOS DE AHORRO (v6.6)
+   Se arman de lo que ya está registrado (gastos, fijos, únicos, ingresos,
+   transferencias, aportes, retiros), así reflejan ediciones y borrados.
+══════════════════════════════════════════════ */
+const logFondo = (a, monto, tipo, origen, nota) => {
+  if (!a || !Math.round(monto)) return;
+  (a.aportes = a.aportes || []).push({ id: genId(), fecha: fechaStr(new Date()), monto: Math.round(monto), tipo, origen: origen || '', nota: nota || '' });
+};
+const _fechaDiaCiclo = (ciclo, dia) => {
+  const ini = parseFecha(ciclo); if (!dia) return ciclo;
+  const hoy = fechaStr(new Date());
+  for (let i = 0; i < 40; i++) { const f = new Date(ini); f.setDate(ini.getDate() + i); if (f.getDate() === +dia) { const r = fechaStr(f); return r > hoy ? ciclo : r; } }
+  return ciclo;
+};
+const _cicloGFActual = () => localStorage.getItem('gfCicloActual') || cicloActualInicio();
+const _todosGastosSem = () => historial.flatMap(w => w.gastos || []).concat(semanaActual.gastos || []);
+
+const movsCuenta = pid => {
+  const L = [], add = (fecha, monto, tit, sub, ciclo) => { monto = Math.round(+monto || 0); if (!monto) return; fecha = fecha || ciclo; L.push({ fecha, ciclo: ciclo || cicloDeFechaStr(fecha), monto, tit, sub: sub || '' }); };
+  cuentasData.movs.forEach(m => {
+    if (m.tipo === 'ingreso') return; // los ingresos extra se leen de su propio registro (respeta ediciones)
+    if (m.hacia === pid) {
+      if (m.tipo === 'transferencia') add(m.fecha, m.monto, 'Transferencia recibida', prodDe(m.desde) ? 'desde ' + prodDe(m.desde).nombre : '');
+      else if (m.tipo === 'ajuste') add(m.fecha, m.monto, 'Ajuste de saldo', 'corrección manual');
+      else if (m.tipo === 'sueldo') add(m.fecha, m.monto, 'Sueldo', '');
+      else add(m.fecha, m.monto, 'Movimiento', m.nota);
+    }
+    if (m.desde === pid) add(m.fecha, -m.monto, m.tipo === 'pago-tarjeta' ? 'Pago de tarjeta' : 'Transferencia enviada', prodDe(m.hacia) ? 'a ' + prodDe(m.hacia).nombre : '');
+  });
+  ingresosExtra.forEach(ie => { if (ie.cuentaId === pid && ie.cuentaMonto) add(ie.fecha, ie.cuentaMonto, ie.nombre || 'Ingreso extra', ie.tipo || 'Ingreso extra'); });
+  _todosGastosSem().forEach(g => { if (g.cuentaId === pid && !g.pasado) add(g.fecha, -g.cantidad, g.nota || g.categoria, g.nota ? g.categoria : 'Gasto'); });
+  const cg = _cicloGFActual();
+  gastosFijos.forEach(g => { if (g.pagado && g.cuentaId === pid && g.cuentaMonto) add(g.fechaPago || _fechaDiaCiclo(cg, g.dia), -g.cuentaMonto, g.nombre, 'Gasto fijo', g.fechaPago ? null : cg); });
+  gastosUnicosMes.forEach(g => { if (g.pagado && g.cuentaId === pid && g.cuentaMonto) add(g.fechaPago, -g.cuentaMonto, g.nombre, 'Gasto único', g.fechaPago ? null : g.cicloInicio); });
+  historialPagos.forEach(h => {
+    (h.pagos || []).forEach(g => { if (g.cuentaId === pid) add(g.fechaPago || _fechaDiaCiclo(h.ciclo, g.dia), -(g.cuentaMonto != null ? g.cuentaMonto : g.valor), g.nombre, 'Gasto fijo', g.fechaPago ? null : h.ciclo); });
+    (h.unicos || []).forEach(g => { if (g.cuentaId === pid) add(g.fechaPago, -(g.cuentaMonto != null ? g.cuentaMonto : g.valor), g.nombre, 'Gasto único', g.fechaPago ? null : h.ciclo); });
+  });
+  return L.sort((a, b) => b.fecha.localeCompare(a.fecha));
+};
+
+const movsFondo = a => {
+  const L = [], add = (fecha, monto, tipo, tit, sub, ciclo) => { monto = Math.round(+monto || 0); if (!monto) return; fecha = fecha || ciclo; L.push({ fecha, ciclo: ciclo || cicloDeFechaStr(fecha), monto, tipo, tit, sub: sub || '' }); };
+  (a.aportes || []).forEach(m => add(m.fecha, m.monto, m.tipo, m.tipo === 'ajuste' ? 'Ajuste manual' : (m.monto > 0 ? 'Aporte' : 'Retiro'), [m.origen, m.nota].filter(Boolean).join(' · ')));
+  (a.retiros || []).forEach(r => add(r.fecha, -r.monto, 'retiro', 'Retiro', (r.motivo || '') + ((r.monto - (r.repuesto || 0)) > 0.5 ? ' · por reponer' : ' · repuesto')));
+  const cg = _cicloGFActual();
+  gastosFijos.forEach(g => { if (g.pagado && g.destino === 'ahorro' && g.destinoId === a.id) add(g.fechaPago || _fechaDiaCiclo(cg, g.dia), g.valor, 'aporte', 'Aporte', 'Gasto fijo · ' + g.nombre, g.fechaPago ? null : cg); });
+  gastosUnicosMes.forEach(g => { if (g.pagado && g.ahorroId === a.id && g.ahorroMonto) add(g.fechaPago, g.ahorroMonto, 'aporte', 'Aporte', 'Gasto único · ' + g.nombre, g.fechaPago ? null : g.cicloInicio); });
+  historialPagos.forEach(h => {
+    (h.pagos || []).forEach(g => { if (g.destino === 'ahorro' && g.destinoId === a.id) add(g.fechaPago || _fechaDiaCiclo(h.ciclo, g.dia), g.valor, 'aporte', 'Aporte', 'Gasto fijo · ' + g.nombre, g.fechaPago ? null : h.ciclo); });
+    (h.unicos || []).forEach(g => { if (g.ahorroId === a.id) add(g.fechaPago, g.ahorroMonto != null ? g.ahorroMonto : g.valor, 'aporte', 'Aporte', 'Gasto único · ' + g.nombre, g.fechaPago ? null : h.ciclo); });
+  });
+  ingresosExtra.forEach(ie => { if (ie.destino === 'ahorro' && ie.destinoId === a.id) add(ie.fecha, ie.monto, 'aporte', 'Aporte', 'Ingreso extra · ' + (ie.nombre || '')); });
+  return L.sort((x, y) => y.fecha.localeCompare(x.fecha));
+};
+
+// Agrupa por ciclo de pago, del más reciente al más antiguo
+const _porCiclo = L => {
+  const m = {}; L.forEach(x => (m[x.ciclo] = m[x.ciclo] || []).push(x));
+  const lista = [...new Set(listaCiclosInforme().concat(Object.keys(m)))].sort();
+  return Object.keys(m).sort().reverse().map(c => ({ ciclo: c, fin: finDeCicloInforme(c, lista), items: m[c] }));
+};
+const _fmtCorto = f => { const d = parseFecha(f); return d.getDate() + ' ' + ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()]; };
+const _labCiclo = (c, fin) => `${_fmtCorto(c)} – ${_fmtCorto(fin)}`;
+const _sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + formatCOP(Math.abs(v));
+const _filaMov = (x, saldo) => `<div class="mv-it"><div class="mv-d">${_fmtCorto(x.fecha)}</div><div class="mv-t">${_escC(x.tit)}${x.sub ? `<small>${_escC(x.sub)}</small>` : ''}</div><div class="mv-v ${x.monto > 0 ? 'pos' : 'neg'}">${_sgn(x.monto)}${saldo != null ? `<small>${formatCOP(saldo)}</small>` : ''}</div></div>`;
+const _totFondo = it => { const ap = it.filter(x => x.tipo !== 'ajuste' && x.monto > 0).reduce((t, x) => t + x.monto, 0), re = -it.filter(x => x.tipo !== 'ajuste' && x.monto < 0).reduce((t, x) => t + x.monto, 0), aj = it.filter(x => x.tipo === 'ajuste').reduce((t, x) => t + x.monto, 0); return { ap, re, aj, neto: ap - re }; };
+
+const abrirMovsFondo = id => {
+  const a = ahorrosInversiones.find(x => x.id === id); if (!a) return;
+  const L = movsFondo(a), cs = _porCiclo(L), hoyC = cicloActualInicio();
+  const T = _totFondo(L), inicial = (+a.actual || 0) - T.neto - T.aj;
+  const act = cs.find(c => c.ciclo === hoyC), TA = act ? _totFondo(act.items) : { ap: 0, re: 0, aj: 0, neto: 0 };
+  const maxV = Math.max(1, ...cs.map(c => { const t = _totFondo(c.items); return Math.max(t.ap, t.re); }));
+  document.getElementById('movsTitulo').textContent = a.nombre;
+  document.getElementById('movsBody').innerHTML = `
+    <div class="mv-head"><div class="mv-lab">Saldo del fondo</div><div class="mv-big">${formatCOP(a.actual)}</div>
+      <div class="mv-sub">Este ciclo: <b class="${TA.neto >= 0 ? 'pos' : 'neg'}">${_sgn(TA.neto)}</b> de ahorro neto</div></div>
+    ${cs.length ? `<div class="min-lab" style="margin:16px 0 8px">Aportes y retiros por ciclo</div>` : '<div style="margin-top:14px;color:var(--muted);font-size:13px">Aún no hay aportes ni retiros registrados en este fondo.</div>'}
+    ${cs.map(c => { const t = _totFondo(c.items); return `
+      <details class="mv-ciclo"${c.ciclo === hoyC ? ' open' : ''}><summary>
+        <div class="mv-c-top"><span>${_labCiclo(c.ciclo, c.fin)}${c.ciclo === hoyC ? ' <em>actual</em>' : ''}</span><b class="${t.neto >= 0 ? 'pos' : 'neg'}">${_sgn(t.neto)}</b></div>
+        <div class="mv-row"><span>Aportado</span><div class="mv-bar"><i class="ap" style="width:${t.ap / maxV * 100}%"></i></div><b>${formatCOP(t.ap)}</b></div>
+        <div class="mv-row"><span>Retirado</span><div class="mv-bar"><i class="re" style="width:${t.re / maxV * 100}%"></i></div><b>${formatCOP(t.re)}</b></div>
+        ${t.aj ? `<div class="mv-c-aj">Ajustes manuales del saldo: ${_sgn(t.aj)} (no cuentan como aporte ni retiro)</div>` : ''}
+        <div class="mv-ver">Ver ${c.items.length} movimiento${c.items.length === 1 ? '' : 's'}</div>
+      </summary><div class="mv-list">${c.items.map(x => _filaMov(x)).join('')}</div></details>`; }).join('')}
+    ${cs.length ? `<div class="mv-tot"><div><span>Total aportado</span><b>${formatCOP(T.ap)}</b></div><div><span>Total retirado</span><b>${formatCOP(T.re)}</b></div><div class="l"><span>Ahorro neto registrado</span><b>${_sgn(T.neto)}</b></div>
+      ${Math.abs(inicial) >= 1 ? `<div class="mv-ini">Saldo que el fondo ya tenía antes de este registro${T.aj ? ' (sin contar ajustes)' : ''}: ${formatCOP(inicial)}</div>` : ''}</div>` : ''}
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn-ghost" style="flex:1" onclick="cerrarMovs();abrirMovimiento('${a.id}','add')">Añadir</button>
+      <button class="btn-ghost" style="flex:1" onclick="cerrarMovs();abrirMovimiento('${a.id}','withdraw')">Retirar</button>
+      <button class="btn-ghost" style="flex:1" onclick="cerrarMovs();abrirModalAhorro('${a.id}')">Editar</button>
+    </div>`;
+  document.getElementById('modalMovs').classList.add('open');
+};
+
+const abrirMovsCuenta = id => {
+  const p = prodDe(id); if (!p) return;
+  const L = movsCuenta(id), cs = _porCiclo(L), hoyC = cicloActualInicio();
+  // Saldo corrido: se reconstruye hacia atrás desde el saldo de hoy
+  let run = +p.saldo || 0; const saldoTras = new Map();
+  L.forEach(x => { saldoTras.set(x, run); run -= x.monto; });
+  const rv = (typeof reservaTarjetas === 'function') ? reservaTarjetas() : null, esPr = rv && rv.p.id === p.id;
+  document.getElementById('movsTitulo').textContent = nombreProd(p);
+  document.getElementById('movsBody').innerHTML = `
+    <div class="mv-head"><div class="mv-lab">Saldo de hoy</div><div class="mv-big">${formatCOP(p.saldo)}</div>
+      ${esPr ? `<div class="mv-sub">${formatCOP(rv.r)} reservado para tarjetas · libre <b class="${rv.libre >= 0 ? 'pos' : 'neg'}">${formatCOP(rv.libre)}</b></div>` : ''}</div>
+    ${cs.length ? `<div class="min-lab" style="margin:16px 0 8px">Extracto por ciclo</div>` : '<div style="margin-top:14px;color:var(--muted);font-size:13px">Aún no hay movimientos registrados en esta cuenta.</div>'}
+    ${cs.map(c => { const en = c.items.filter(x => x.monto > 0).reduce((t, x) => t + x.monto, 0), sa = -c.items.filter(x => x.monto < 0).reduce((t, x) => t + x.monto, 0), cierre = saldoTras.get(c.items[0]); return `
+      <details class="mv-ciclo"${c.ciclo === hoyC ? ' open' : ''}><summary>
+        <div class="mv-c-top"><span>${_labCiclo(c.ciclo, c.fin)}${c.ciclo === hoyC ? ' <em>actual</em>' : ''}</span><b class="${en - sa >= 0 ? 'pos' : 'neg'}">${_sgn(en - sa)}</b></div>
+        <div class="mv-c-nums"><span>Entró <b>${formatCOP(en)}</b></span><span>Salió <b>${formatCOP(sa)}</b></span>${cierre >= 0 ? `<span>${c.ciclo === hoyC ? 'Saldo hoy' : 'Saldo al cierre'} <b>${formatCOP(cierre)}</b></span>` : ''}</div>
+        <div class="mv-ver">Ver ${c.items.length} movimiento${c.items.length === 1 ? '' : 's'}</div>
+      </summary><div class="mv-list">${c.items.map(x => _filaMov(x)).join('')}</div></details>`; }).join('')}
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn-ghost" style="flex:1" onclick="cerrarMovs();abrirModalTransf('${p.id}')">Transferir</button>
+      <button class="btn-ghost" style="flex:1" onclick="cerrarMovs();abrirModalCuenta('${p.id}')">Editar cuenta</button>
+    </div>`;
+  document.getElementById('modalMovs').classList.add('open');
+};
+const movsTarjeta = pid => {
+  const L = [], add = (fecha, monto, tit, sub, ciclo) => { monto = Math.round(+monto || 0); if (!monto) return; fecha = fecha || ciclo; L.push({ fecha, ciclo: ciclo || cicloDeFechaStr(fecha), monto, tit, sub: sub || '' }); };
+  cuentasData.compras.forEach(c => {
+    if (c.cuentaId !== pid) return;
+    const notaReal = /^Ajuste (de facturado|por facturar)$|^Saldo inicial$/.test(c.nota || '') ? '' : c.nota;
+    if (c.origen === 'compra') add(c.fecha, -c.monto, notaReal || c.categoria || 'Compra', [notaReal ? c.categoria : '', 'Compra'].filter(Boolean).join(' · '));
+    else { add(c.fecha, -c.monto, notaReal || (c.origen === 'base' ? 'Saldo que ya traía la tarjeta' : 'Ajuste de saldo'), 'Ajuste manual'); if (L.length) L[L.length - 1].aj = true; }
+  });
+  cuentasData.movs.forEach(m => { if (m.tipo === 'pago-tarjeta' && m.hacia === pid) add(m.fecha, m.monto, 'Pago a la tarjeta', prodDe(m.desde) ? 'desde ' + prodDe(m.desde).nombre : 'sin cuenta de origen'); });
+  const cg = _cicloGFActual();
+  gastosFijos.forEach(g => { if (g.pagado && g.destino === 'tarjeta' && g.destinoId === pid && g.tarjetaPago) add(g.fechaPago || _fechaDiaCiclo(cg, g.dia), g.tarjetaPago, 'Pago a la tarjeta', 'Gasto fijo · ' + g.nombre, g.fechaPago ? null : cg); });
+  gastosUnicosMes.forEach(g => { if (g.pagado && g.tarjetaId === pid && g.tarjetaPago) add(g.fechaPago, g.tarjetaPago, 'Pago a la tarjeta', 'Gasto único · ' + g.nombre, g.fechaPago ? null : g.cicloInicio); });
+  historialPagos.forEach(h => {
+    (h.pagos || []).forEach(g => { if (g.destino === 'tarjeta' && g.destinoId === pid && g.tarjetaPago) add(g.fechaPago || _fechaDiaCiclo(h.ciclo, g.dia), g.tarjetaPago, 'Pago a la tarjeta', 'Gasto fijo · ' + g.nombre, g.fechaPago ? null : h.ciclo); });
+    (h.unicos || []).forEach(g => { if (g.tarjetaId === pid && g.tarjetaPago) add(g.fechaPago, g.tarjetaPago, 'Pago a la tarjeta', 'Gasto único · ' + g.nombre, g.fechaPago ? null : h.ciclo); });
+  });
+  return L.sort((a, b) => b.fecha.localeCompare(a.fecha));
+};
+const abrirMovsTarjeta = id => {
+  const p = prodDe(id); if (!p) return;
+  const e = estadoTarjeta(p), L = movsTarjeta(id), cs = _porCiclo(L), hoyC = cicloActualInicio();
+  document.getElementById('movsTitulo').textContent = nombreProd(p);
+  document.getElementById('movsBody').innerHTML = `
+    <div class="mv-head"><div class="mv-lab">Deuda de hoy</div><div class="mv-big">${formatCOP(e.total)}</div>
+      <div class="mv-sub">${e.aFavor > 0 ? `Saldo a favor: <b class="pos">${formatCOP(e.aFavor)}</b> (se descuenta de tus próximas compras)` : `Extracto ${formatCOP(e.facturado)} · por facturar ${formatCOP(e.porFacturar)}`}</div></div>
+    ${cs.length ? `<div class="min-lab" style="margin:16px 0 8px">Compras y pagos por ciclo</div>` : '<div style="margin-top:14px;color:var(--muted);font-size:13px">Aún no hay compras ni pagos en esta tarjeta.</div>'}
+    ${cs.map(c => { const co = -c.items.filter(x => !x.aj && x.monto < 0).reduce((t, x) => t + x.monto, 0), pa = c.items.filter(x => !x.aj && x.monto > 0).reduce((t, x) => t + x.monto, 0), aj = c.items.filter(x => x.aj).reduce((t, x) => t + x.monto, 0); return `
+      <details class="mv-ciclo"${c.ciclo === hoyC ? ' open' : ''}><summary>
+        <div class="mv-c-top"><span>${_labCiclo(c.ciclo, c.fin)}${c.ciclo === hoyC ? ' <em>actual</em>' : ''}</span></div>
+        <div class="mv-c-nums"><span>Compras <b>${formatCOP(co)}</b></span><span>Pagos <b>${formatCOP(pa)}</b></span>${aj ? `<span>Ajustes <b>${_sgn(-aj)}</b></span>` : ''}</div>
+        <div class="mv-ver">Ver ${c.items.length} movimiento${c.items.length === 1 ? '' : 's'}</div>
+      </summary><div class="mv-list">${c.items.map(x => _filaMov(x)).join('')}</div></details>`; }).join('')}
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn-ghost" style="flex:1" ${e.total > 0 ? '' : 'disabled'} onclick="cerrarMovs();abrirModalTransf(null,'${p.id}',${e.facturado || e.total || 0})">Pagar tarjeta</button>
+      <button class="btn-ghost" style="flex:1" onclick="cerrarMovs();abrirModalCuenta('${p.id}')">Editar tarjeta</button>
+    </div>`;
+  document.getElementById('modalMovs').classList.add('open');
+};
+const cerrarMovs = () => document.getElementById('modalMovs').classList.remove('open');
 
 /* ══════════════════════════════════════════════
    CUENTAS ↔ PAGOS (v5.16)
@@ -10095,6 +10307,7 @@ cargarCuentas(); renderCuentas();
 // Gastos fijos: pago desde cuenta y pago de tarjeta
 window._efectoCuentasGF = {
   aplicar: g => {
+    g.fechaPago = fechaStr(new Date());
     if (g.destino === 'tarjeta' && g.destinoId) g.tarjetaPago = pagarTarjeta(g.destinoId, g.valor);
     if (g.cuentaId) {
       const p = prodDe(g.cuentaId);
@@ -10114,7 +10327,7 @@ window._efectoCuentasGF = {
   }
 };
 window.sincCajitasDesdeFondos();
-// Migración v6.5.0: pagos de tarjeta "descontar del presupuesto" ya pagados: solo descuentan lo de compras fuera del presupuesto
+// Migración v6.6.0: pagos de tarjeta "descontar del presupuesto" ya pagados: solo descuentan lo de compras fuera del presupuesto
 setTimeout(() => { try { let ch = false; gastosUnicosMes.forEach(g => { if (g.tarjetaId && g.enPresupuesto && g.pagado && g.presMonto == null) { g.presMonto = Math.min(g.valor, fueraPendienteTarjeta(g.tarjetaId, g.id)); ch = true; } }); if (ch) { guardarGastosUnicosMes(); renderTodo(); renderGastosFijos(); } } catch (e) {} }, 700);
 window.addEventListener('pageshow', () => { try { renderCuentas(); } catch (e) {} });
 
