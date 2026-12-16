@@ -2557,6 +2557,19 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 </div>
 
 <!-- Cuentas: en qué cuenta cayó el sueldo -->
+<div class="modal-overlay" id="modalImportar">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Gastos del widget</span>
+      <button class="modal-close" onclick="cerrarImportar()"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <p id="impResumen" style="font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.5"></p>
+    <div id="impLista"></div>
+    <div class="form-row" id="impCuentaWrap"><label class="form-label">Pagado desde</label><select class="form-input" id="impCuenta"></select></div>
+    <div class="modal-actions"><button class="btn-save" id="impBtn" onclick="confirmarImportar()">Registrar todos</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modalSueldo">
   <div class="modal">
     <div class="modal-header">
@@ -3493,7 +3506,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.0.0</div>
+            <div class="config-sublabel">Control financiero personal · v7.1.0</div>
           </div>
         </div>
       </div>
@@ -10266,7 +10279,7 @@ const abrirDetalleEnt = (id) => {
   document.getElementById('modalDetalleEnt').classList.add('open');
 };
 const cerrarDetalleEnt = () => document.getElementById('modalDetalleEnt').classList.remove('open');
-['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj','modalMovs'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
+['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj','modalMovs','modalImportar'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
 cargarCuentas();
 
 /* ══════════════════════════════════════════════
@@ -10360,6 +10373,87 @@ const repararDatosV7 = () => {
   return recalcular;
 };
 
+/* ══════════════════════════════════════════════
+   GASTOS DEL WIDGET (v7.1): el widget anota, la app registra al abrirse
+   ?importar=[[id, monto, nota, fecha], ...]. Cada id se registra una sola vez.
+══════════════════════════════════════════════ */
+let _impItems = [];
+const PALABRAS_CAT = [
+  [/almuerz|comida|cena|desayun|restaur|helad|arepa|perro calient|hamburg|pizza|salchipap|empanad|caf[eé]|tinto|gaseosa|mecato|onces|pollo|corrientazo|domicil/i, ['Comer fuera']],
+  [/gasolin|tanque|taxi|bus|uber|didi|pasaje|parquead|peaje|moto(?!r)|mototaxi/i, ['Transporte']],
+  [/mercad|super|d1|\bara\b|[eé]xito|ol[ií]mpica|tienda|pan\b|huevo|leche|verdura|fruta/i, ['Supermercado', 'Alimentación']],
+  [/farmac|droguer|medic|pastill|consulta|cita/i, ['Salud']],
+  [/cine|juego|xbox|salida|\bbar\b|cerveza|trago|rumba|discoteca/i, ['Ocio']],
+  [/ropa|camis|tenis|zapat|pantal|jean|gorra/i, ['Ropa']],
+  [/aseo|hogar|casa|ferreter|bombillo|detergente/i, ['Hogar']],
+  [/gat[ao]|mascota|concentrado|arena|veterin/i, ['Mascotas']],
+  [/regalo|detalle/i, ['Regalos']],
+  [/recarga|datos|celular|minutos/i, ['Celular']],
+];
+const adivinarCategoria = nota => {
+  const t = String(nota || '').trim().toLowerCase(), activas = catsActivas().map(c => c.nombre);
+  if (t) { // primero lo que ya usaste con esa misma nota
+    let hit = null;
+    [semanaActual, ...historial].forEach(w => (w.gastos || []).forEach(g => { if (!hit && String(g.nota || '').trim().toLowerCase() === t && activas.includes(g.categoria)) hit = g.categoria; }));
+    if (hit) return hit;
+    for (const [re, cats] of PALABRAS_CAT) if (re.test(t)) { const c = cats.find(x => activas.includes(x)); if (c) return c; }
+  }
+  return activas.includes('Otros') ? 'Otros' : activas[0];
+};
+const leerImportados = raw => {
+  let L; try { L = JSON.parse(raw); } catch (e) { return []; }
+  if (!Array.isArray(L)) return [];
+  const ya = new Set(config.importados || []);
+  return L.slice(0, 50).filter(x => Array.isArray(x) && /^[a-z0-9]{4,24}$/i.test(String(x[0])) && Number.isFinite(+x[1]) && +x[1] > 0 && +x[1] < 1e9 && /^\d{4}-\d{2}-\d{2}$/.test(String(x[3])))
+    .map(x => ({ id: 'w' + x[0], cantidad: Math.round(+x[1]), nota: String(x[2] || '').slice(0, 80), fecha: String(x[3]) }))
+    .filter((x, i, a) => !ya.has(x.id) && a.findIndex(y => y.id === x.id) === i)
+    .map(x => ({ ...x, categoria: adivinarCategoria(x.nota) }));
+};
+const abrirImportar = raw => {
+  const ya = new Set(config.importados || []);
+  const todos = (() => { try { return JSON.parse(raw).filter(x => Array.isArray(x) && ya.has('w' + x[0])).length; } catch (e) { return 0; } })();
+  _impItems = leerImportados(raw);
+  if (!_impItems.length) { mostrarToast(todos ? 'Esos gastos del widget ya estaban registrados ✓' : 'No llegó ningún gasto del widget', todos ? 'success' : 'warn'); return; }
+  const total = _impItems.reduce((t, x) => t + x.cantidad, 0), pasados = _impItems.filter(x => semanaActual.inicioSemana && x.fecha < semanaActual.inicioSemana).length;
+  document.getElementById('impResumen').innerHTML = `${_impItems.length} gasto${_impItems.length === 1 ? '' : 's'} · <b>${formatCOP(total)}</b>` + (todos ? ` · ${todos} ya estaba${todos === 1 ? '' : 'n'} registrado${todos === 1 ? '' : 's'}` : '') +
+    (pasados ? `<br>${pasados} es de una semana pasada: se guarda en su fecha sin tocar el presupuesto ni las cuentas.` : '') + '<br>Revisa la categoría de cada uno.';
+  document.getElementById('impLista').innerHTML = _impItems.map((x, i) => `<div class="form-row" style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+      <div style="flex:1;min-width:0"><div style="font-weight:600">${formatCOP(x.cantidad)}</div><div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.nota || 'Sin nota')} · ${fechaLegible(x.fecha)}</div></div>
+      <select class="form-input" style="flex:0 0 46%" id="impCat${i}">${optsCats(x.categoria)}</select></div>`).join('');
+  _impItems.forEach((x, i) => { document.getElementById('impCat' + i).value = x.categoria; });
+  const hay = cuentasData.productos.length > 0, sel = document.getElementById('impCuenta');
+  document.getElementById('impCuentaWrap').style.display = hay ? '' : 'none';
+  if (hay) { sel.innerHTML = opcionesCuenta(true, 'Sin cuenta (solo registrar)'); const u = cuentasData.ultima.gasto; if (u && prodDe(u)) sel.value = u; }
+  document.getElementById('impBtn').textContent = `Registrar ${_impItems.length === 1 ? '' : 'todos · '}${formatCOP(total)}`;
+  irPagina('page-inicio');
+  document.getElementById('modalImportar').classList.add('open');
+};
+const cerrarImportar = () => { document.getElementById('modalImportar').classList.remove('open'); _impItems = []; };
+const confirmarImportar = () => {
+  if (!_impItems.length) { cerrarImportar(); return; }
+  const cuentaId = document.getElementById('impCuentaWrap').style.display === 'none' ? '' : document.getElementById('impCuenta').value || '';
+  let n = 0, total = 0;
+  _impItems.forEach((x, i) => {
+    const categoria = document.getElementById('impCat' + i).value || x.categoria;
+    if ((config.importados || []).includes(x.id)) return;
+    if (semanaActual.inicioSemana && x.fecha < semanaActual.inicioSemana) {   // semana pasada: en su fecha, sin presupuesto ni cuentas
+      const sem = historial.find(w => w.inicioSemana <= x.fecha && x.fecha <= (w.finSemana || w.inicioSemana));
+      const g = { id: x.id, cantidad: x.cantidad, categoria, nota: x.nota, fecha: x.fecha, pasado: true };
+      if (sem) { sem.gastos = sem.gastos || []; sem.gastos.push(g); } else semanaActual.gastos.push(g);
+    } else {
+      const rc = aplicarGastoCuenta({ id: x.id, cuentaId, cantidad: x.cantidad, categoria, nota: x.nota, fecha: x.fecha, clave: 'gasto' });
+      semanaActual.gastos.push({ id: x.id, cantidad: x.cantidad, categoria, nota: x.nota, fecha: x.fecha, ...(rc.tarjeta ? { cuentaId: rc.tarjeta.id, compraId: rc.compraId } : rc.cuenta ? { cuentaId: rc.cuenta.id } : {}) });
+    }
+    config.importados = [...(config.importados || []), x.id].slice(-400);
+    n++; total += x.cantidad;
+  });
+  guardarSemana(); guardarHistorial(); guardarConfig(); guardarCuentas();
+  cerrarImportar(); renderCuentas(); renderTodo();
+  if (navigator.vibrate) navigator.vibrate(40);
+  const p = cuentaId ? prodDe(cuentaId) : null;
+  mostrarToast(`✓ ${n} gasto${n === 1 ? '' : 's'} del widget registrado${n === 1 ? '' : 's'} · ${formatCOP(total)}` + (p && !esCredito(p) && +p.saldo < 0 ? ' · ' + _avisoCuenta(p) : '') + ' · ya puedes tocar «Ya los pasé» en el widget', p && !esCredito(p) && +p.saldo < 0 ? 'warn' : 'success');
+};
+
 window.addEventListener('pageshow', () => { try { renderCuentas(); } catch (e) {} });
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('informeOverlay')?.classList.contains('open')) cerrarInforme(); });
@@ -10371,6 +10465,7 @@ try {
   const _qs = new URLSearchParams(location.search);
   if (_qs.get('accion') === 'informe') { history.replaceState(null, '', location.pathname); setTimeout(() => abrirInforme(), 600); }
   if (_qs.get('accion') === 'tarjetas') { history.replaceState(null, '', location.pathname); setTimeout(() => irPagina('page-deudas'), 500); }
+  if (_qs.get('importar')) { const raw = _qs.get('importar'); history.replaceState(null, '', location.pathname); setTimeout(() => abrirImportar(raw), 700); }
   if (_qs.get('accion') === 'gasto') {
     history.replaceState(null, '', location.pathname);
     setTimeout(() => { irPagina('page-inicio'); const c = document.getElementById('inputCantidad'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus(); } }, 500);
