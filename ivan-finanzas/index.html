@@ -1473,6 +1473,23 @@
     .rp-sem-col { width: 26px; border-radius: 5px 5px 0 0; }
     .rp-sem-v { font-size: 10.5px; font-weight: 800; color: #17203a; margin-top: 5px; }
     .rp-sem-l { font-size: 9.5px; color: #767b88; text-align: center; line-height: 1.3; margin: 2px 0 6px; font-weight: 600; }
+    .sb-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .sb-kpis div { background: var(--card-alt); border-radius: var(--radius-xs); padding: 9px 10px; min-width: 0; }
+    .sb-kpis small { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
+    .sb-kpis b { font-family: var(--mono); font-size: 13.5px; color: var(--text); white-space: nowrap; }
+    .sb-msg { font-size: 12px; font-weight: 600; margin: 0 0 14px; display: flex; gap: 6px; align-items: center; }
+    .sb-fila { margin-bottom: 13px; }
+    .sb-fila-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; font-size: 12.5px; }
+    .sb-fila-t span:first-child { font-weight: 700; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-fila-t span:last-child { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+    .sb-sub { font-size: 11px; margin-top: 4px; color: var(--text-dim); }
+    .sb-edit-fila { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hairline); }
+    .sb-edit-fila .sb-n { flex: 1; min-width: 0; }
+    .sb-edit-fila .sb-n div:first-child { font-weight: 600; font-size: 13.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-edit-fila .sb-n div:last-child { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sb-edit-fila .amount-wrap { flex: 0 0 44%; }
+    .sb-contador { position: sticky; top: -1px; z-index: 2; background: var(--surface); padding: 8px 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--hairline); }
+    .sb-contador b { font-family: var(--mono); font-size: 17px; }
     .rp-lims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
     .rp-lim-t { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; font-weight: 600; color: #20222c; }
 
@@ -2702,6 +2719,21 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 </div>
 
 <!-- Modal Categoría: Crear/Editar -->
+<div class="modal-overlay" id="modalSobres">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Repartir presupuesto</span>
+      <button class="modal-close" onclick="cerrarSobres()"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <p id="sbIntro" style="font-size:12.5px;color:var(--text-dim);margin:0 0 6px;line-height:1.5"></p>
+    <div class="sb-contador"><span id="sbContadorL" style="font-size:12.5px;font-weight:600">Por repartir</span><b id="sbContador">$0</b></div>
+    <button type="button" class="btn-add-new" id="sbSugerir" onclick="sugerirSobres()" style="margin:10px 0 4px"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Sugerir con el ciclo pasado</button>
+    <div id="sbLista"></div>
+    <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5">Cada gasto del día a día suma al presupuesto de su categoría. Los gastos fijos no cuentan aquí: ya están descontados. Pon $0 para quitar una categoría.</p>
+    <div class="modal-actions"><button class="btn-save" onclick="guardarSobres()">Guardar</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modalCategoria">
   <div class="modal">
     <div class="modal-header">
@@ -2721,7 +2753,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     </div>
     <div class="ico-grid" id="catIcoGrid" style="display:none"></div>
     <div class="form-row" style="margin-top:10px">
-      <label class="form-label">Límite mensual (opcional, $0 = sin límite)</label>
+      <label class="form-label">Presupuesto del ciclo (opcional, $0 = sin presupuesto)</label>
       <div class="amount-wrap">
         <span class="amount-prefix">$</span>
         <input class="form-input" type="number" id="catLimite" placeholder="0" inputmode="numeric" />
@@ -3151,9 +3183,9 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
       </div></details>
     </div>
 
-    <!-- Límites de presupuesto por categoría (solo si hay alguno configurado) -->
+    <!-- Presupuesto por categoría (sobres): reparte lo que queda para el día a día -->
     <div class="section" id="limitesCategoriaSection" style="display:none">
-      <details class="acc"><summary><span>Límites por categoría</span><i></i></summary>
+      <details class="acc" open><summary><span>Presupuesto por categoría</span><i></i></summary>
       <div class="acc-body"><div class="port-dist-card" id="limitesCategoriaLista"></div></div></details>
     </div>
 
@@ -3467,7 +3499,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         </div>
       </div>
 
-      <div class="section-title" style="margin-top:8px">Categorías y límites</div>
+      <div class="section-title" style="margin-top:8px">Categorías y presupuestos</div>
       <button class="btn-add-new" onclick="abrirModalCategoria()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Nueva categoría</button>
       <div class="config-card" id="limitesAjustesLista"></div>
 
@@ -3506,7 +3538,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.1.0</div>
+            <div class="config-sublabel">Control financiero personal · v7.2.0</div>
           </div>
         </div>
       </div>
@@ -4235,6 +4267,7 @@ const verificarMesGF = () => {
       totalUnicos: unicosSnapshot.filter(g => !g.tarjetaId).reduce((s,g)=>s+g.valor,0),
       pagos: snapshot,
       unicos: unicosSnapshot,
+      sobres: config.categorias.filter(c => c.limite > 0 && !c.eliminada && c.grupo !== 'ahorro' && c.grupo !== 'deuda').map(c => ({ nombre: c.nombre, limite: c.limite })),
     });
     guardarHistorialPagos();
     // Reiniciar estado de pagados (los fijos se mantienen porque son recurrentes, solo se resetea el check mensual)
@@ -5683,30 +5716,120 @@ const renderLimitesAjustes = () => {
   el.innerHTML = act.map(fila).join('') + (ina.length ? `<div class="config-sublabel" style="padding:14px 4px 4px;letter-spacing:.5px">OCULTAS · actívalas cuando las vuelvas a necesitar</div>` + ina.map(fila).join('') : '');
 };
 
+/* ══════════════════════════════════════════════
+   PRESUPUESTO POR CATEGORÍA (v7.2)
+   Lo que queda del ciclo para el día a día se reparte por categoría (el «límite» de cada una).
+   Un gasto único ya reservado en una categoría no se reserva otra vez en su presupuesto.
+══════════════════════════════════════════════ */
+const catConPresupuesto = c => !c.eliminada && c.grupo !== 'ahorro' && c.grupo !== 'deuda';
+const unicosReservadosCat = nombre => gastosUnicosDelCiclo().filter(g => g.categoria === nombre && !g.ahorroId && !g.invId && !g.deudaId).reduce((s, g) => s + _valorUnicoPres(g), 0);
+const reservaPresupuesto = (nombre, monto) => Math.max(0, (monto || 0) - unicosReservadosCat(nombre));
+const estadoPresupuestos = () => {
+  const ciclo = cicloActualInicio(), disp = disponibleDelCiclo();
+  const sobres = config.categorias.filter(c => c.limite > 0 && catConPresupuesto(c) && (!c.inactiva || calcGastoCategoriaMes(c.nombre) > 0))
+    .map(c => ({ c, limite: c.limite, gastado: calcGastoCategoriaMes(c.nombre), unicos: unicosReservadosCat(c.nombre) }))
+    .sort((a, b) => b.limite - a.limite);
+  const repartido = sobres.reduce((t, s) => t + Math.max(0, s.limite - s.unicos), 0);
+  const con = new Set(sobres.map(s => s.c.nombre)), fuera = {};
+  const ver = g => {
+    if (g.fuera || cicloDeGasto(g) !== ciclo || con.has(g.categoria)) return;
+    const c = config.categorias.find(x => x.nombre === g.categoria);
+    if (c && !catConPresupuesto(c)) return;
+    fuera[g.categoria] = (fuera[g.categoria] || 0) + (g.cantidad || 0);
+  };
+  historial.forEach(w => (w.gastos || []).forEach(ver)); (semanaActual.gastos || []).forEach(ver);
+  const totalFuera = Object.values(fuera).reduce((t, v) => t + v, 0);
+  return { disp, sobres, repartido, porRepartir: disp - repartido, fuera, totalFuera };
+};
+
 const renderLimitesInicio = () => {
   const section = document.getElementById('limitesCategoriaSection');
   const el = document.getElementById('limitesCategoriaLista');
   if (!section || !el) return;
-  const conLimite = config.categorias.filter(c => c.limite > 0 && ((!c.inactiva && !c.eliminada) || calcGastoCategoriaMes(c.nombre) > 0));
-  if (!conLimite.length) { section.style.display = 'none'; return; }
+  const E = estadoPresupuestos();
+  if (!E.sobres.length && E.disp <= 0) { section.style.display = 'none'; return; }
   section.style.display = 'block';
-  el.innerHTML = conLimite.map(c => {
-    const gastado = calcGastoCategoriaMes(c.nombre);
-    const pct = Math.min(100, Math.round((gastado/c.limite)*100));
-    const color = pct >= 100 ? 'var(--danger)' : pct >= 70 ? 'var(--warn)' : 'var(--accent)';
-    return `
-    <div style="margin-bottom:12px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;font-size:12px">
-        <span style="font-weight:700;color:var(--text)">${catIco(c)} ${c.nombre}</span>
-        <span style="font-family:var(--mono);font-weight:700;color:${color}">${formatCOP(gastado)} / ${formatCOP(c.limite)}</span>
-      </div>
-      <div class="ahorro-bar-bg"><div class="ahorro-bar-fill" style="width:${pct}%;background:${color}"></div></div>
-      ${pct>=100 ? `<div style="font-size:10.5px;color:var(--danger);margin-top:3px;font-weight:700">⚠ Límite superado</div>` :
-        pct>=70 ? `<div style="font-size:10.5px;color:var(--warn);margin-top:3px;font-weight:700">Acercándote al límite</div>` : ''}
+  const pr = Math.round(E.porRepartir);
+  const msg = !E.sobres.length ? `<div class="sb-msg" style="color:var(--gold)">${ico('info')} Reparte lo que queda para el día a día entre tus categorías.</div>`
+    : pr === 0 ? `<div class="sb-msg" style="color:var(--accent)">${ico('check')} Todo tu presupuesto tiene categoría.</div>`
+    : pr > 0 ? `<div class="sb-msg" style="color:var(--gold)">${ico('info')} Te faltan ${formatCOP(pr)} por repartir.</div>`
+    : `<div class="sb-msg" style="color:var(--danger)">${ico('alert')} Repartiste ${formatCOP(-pr)} más de lo que tienes.</div>`;
+  const fila = s => {
+    const pct = s.limite ? s.gastado / s.limite * 100 : 0, queda = s.limite - s.gastado;
+    const color = pct > 100 ? 'var(--danger)' : pct >= 85 ? 'var(--warn)' : 'var(--accent)';
+    const sub = queda < 0 ? `<b style="color:var(--danger)">Te pasaste ${formatCOP(-queda)}</b>`
+      : queda === 0 ? `<b style="color:var(--warn)">Presupuesto agotado</b>`
+      : `Quedan <b style="color:${pct >= 85 ? 'var(--warn)' : 'var(--text)'}">${formatCOP(queda)}</b>`;
+    return `<div class="sb-fila">
+      <div class="sb-fila-t"><span>${catIco(s.c)} ${esc(s.c.nombre)}</span><span style="color:${pct > 100 ? 'var(--danger)' : 'var(--text)'}">${formatCOP(s.gastado)} / ${formatCOP(s.limite)}</span></div>
+      <div class="ahorro-bar-bg"><div class="ahorro-bar-fill" style="width:${Math.min(100, pct)}%;background:${color}"></div></div>
+      <div class="sb-sub">${sub}${s.unicos > 0 ? ` · incluye ${formatCOP(Math.min(s.unicos, s.limite))} en gastos únicos` : ''}</div>
     </div>`;
-  }).join('');
+  };
+  const fueraCats = Object.entries(E.fuera).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = `
+    <div class="sb-kpis">
+      <div><small>Para el día a día</small><b>${formatCOP(E.disp)}</b></div>
+      <div><small>Repartido</small><b>${formatCOP(E.repartido)}</b></div>
+      <div><small>${pr < 0 ? 'De más' : 'Por repartir'}</small><b style="color:${pr === 0 ? 'var(--accent)' : pr > 0 ? 'var(--gold)' : 'var(--danger)'}">${formatCOP(Math.abs(pr))}</b></div>
+    </div>
+    ${msg}
+    ${E.sobres.map(fila).join('')}
+    ${E.totalFuera > 0 ? `<div class="sb-sub" style="margin:-2px 0 12px">Sin presupuesto: <b style="color:var(--text)">${formatCOP(E.totalFuera)}</b> en ${fueraCats.slice(0, 3).map(([n]) => esc(n)).join(', ')}${fueraCats.length > 3 ? ` y ${fueraCats.length - 3} más` : ''}</div>` : ''}
+    <button class="btn-add-new" onclick="abrirSobres()" style="margin:4px 0 0"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg> ${E.sobres.length ? 'Ajustar presupuesto' : 'Repartir presupuesto'}</button>`;
 };
 
+/* — Hoja para repartir — */
+let _sbFilas = [], _sbPrev = null;
+const _sbCicloPrevio = () => {
+  try {
+    const lista = listaCiclosInforme(), act = cicloActualInicio();
+    const ants = lista.filter(c => c < act);
+    for (let i = ants.length - 1; i >= 0; i--) { const d = datosCicloInforme(ants[i], lista); if (d.hayDatos) return d; }
+  } catch (e) {}
+  return null;
+};
+const _sbLeer = i => Math.max(0, Math.round(+document.getElementById('sbIn' + i).value || 0));
+const actualizarContadorSobres = () => {
+  const disp = disponibleDelCiclo();
+  const rep = _sbFilas.reduce((t, f, i) => t + reservaPresupuesto(f.nombre, _sbLeer(i)), 0), pr = Math.round(disp - rep);
+  const el = document.getElementById('sbContador');
+  el.textContent = formatCOP(Math.abs(pr));
+  el.style.color = pr === 0 ? 'var(--accent)' : pr > 0 ? 'var(--gold)' : 'var(--danger)';
+  document.getElementById('sbContadorL').textContent = pr === 0 ? '✓ Todo repartido' : pr > 0 ? 'Por repartir' : 'Repartiste de más';
+};
+const abrirSobres = () => {
+  const disp = disponibleDelCiclo();
+  _sbPrev = _sbCicloPrevio();
+  const real = (_sbPrev && _sbPrev.sobresInfo && _sbPrev.sobresInfo.real) || {};
+  _sbFilas = config.categorias.filter(c => catConPresupuesto(c) && (!c.inactiva || c.limite > 0))
+    .map(c => ({ id: c.id, nombre: c.nombre, c, limite: c.limite || 0, antes: real[c.nombre] || 0, unicos: unicosReservadosCat(c.nombre) }))
+    .sort((a, b) => (b.limite > 0) - (a.limite > 0) || b.limite - a.limite || b.antes - a.antes || a.nombre.localeCompare(b.nombre));
+  document.getElementById('sbIntro').innerHTML = `Para el día a día este ciclo tienes <b style="color:var(--text)">${formatCOP(disp)}</b>: tu ingreso y extras menos gastos fijos y únicos. Repártelo hasta que no quede nada suelto.`;
+  document.getElementById('sbSugerir').style.display = _sbPrev ? '' : 'none';
+  document.getElementById('sbLista').innerHTML = _sbFilas.map((f, i) => `<div class="sb-edit-fila">
+      <div class="sb-n"><div>${catIco(f.c)} ${esc(f.nombre)}</div><div>${_sbPrev ? `Ciclo pasado: ${formatCOP(f.antes)}` : 'Sin ciclo anterior'}${f.unicos > 0 ? ` · ${formatCOP(f.unicos)} en únicos` : ''}</div></div>
+      <div class="amount-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" inputmode="numeric" min="0" step="1000" id="sbIn${i}" placeholder="0" value="${f.limite || ''}" oninput="actualizarContadorSobres()" aria-label="Presupuesto de ${esc(f.nombre)}" /></div>
+    </div>`).join('');
+  actualizarContadorSobres();
+  document.getElementById('modalSobres').classList.add('open');
+};
+const cerrarSobres = () => document.getElementById('modalSobres').classList.remove('open');
+const sugerirSobres = () => {
+  if (!_sbPrev) return;
+  let n = 0;
+  _sbFilas.forEach((f, i) => { if (f.antes > 0) { document.getElementById('sbIn' + i).value = Math.ceil(f.antes / 10000) * 10000; n++; } });
+  actualizarContadorSobres();
+  mostrarToast(n ? `Sugerido con lo que gastaste del ${fechaLegible(_sbPrev.inicio)} al ${fechaLegible(_sbPrev.fin)}. Ajusta y guarda.` : 'El ciclo pasado no tuvo gastos del día a día', n ? 'success' : 'warn');
+};
+const guardarSobres = () => {
+  let n = 0;
+  _sbFilas.forEach((f, i) => { const c = config.categorias.find(x => x.id === f.id); if (!c) return; c.limite = _sbLeer(i); if (c.limite > 0) n++; });
+  guardarConfig(); cerrarSobres();
+  renderLimitesInicio(); renderLimitesAjustes();
+  const pr = Math.round(estadoPresupuestos().porRepartir);
+  mostrarToast(n ? (pr === 0 ? `✓ Presupuesto repartido en ${n} categorías` : pr > 0 ? `Guardado · te faltan ${formatCOP(pr)} por repartir` : `Guardado · repartiste ${formatCOP(-pr)} de más`) : 'Presupuesto por categoría quitado', pr < 0 ? 'warn' : 'success');
+};
 
 /* ══════════════════════════════════════════════
    RENDER: AHORRO E INVERSIÓN
@@ -5989,12 +6112,15 @@ const diasDesdeInicioCiclo = () => {
 const diasRestantesCierre = () => Math.max(0, (config.diasCierrePresupuesto||5) - diasDesdeInicioCiclo());
 const presupuestoYaCerradoEsteCiclo = () => cierrePresupuesto.cicloInicio === cicloActualInicio() && cierrePresupuesto.cerrado;
 
+/* Lo que queda del ciclo para el día a día: ingreso + extras − fijos − únicos ± arrastre */
+const _valorUnicoPres = g => g.tarjetaId ? (g.enPresupuesto ? (g.pagado && g.presMonto != null ? g.presMonto : g.valor) : 0) : (g.valor || 0);
+const arrastreDelCiclo = () => (config.arrastreCiclo && config.arrastreCiclo.ciclo === cicloActualInicio()) ? (config.arrastreCiclo.monto || 0) : 0;
+const disponibleDelCiclo = () => (config.ingresoMensual||0) + ingresosExtraDelCiclo().reduce((s,ie)=>s+ie.monto,0)
+  - gastosFijos.filter(g => g.destino !== 'tarjeta').reduce((s,g)=>s+g.valor,0)
+  - gastosUnicosDelCiclo().reduce((s,g)=>s+_valorUnicoPres(g),0) + arrastreDelCiclo();
 const calcularYCerrarPresupuesto = (automatico=false) => {
-  const ingresoTotal  = (config.ingresoMensual||0) + ingresosExtraDelCiclo().reduce((s,ie)=>s+ie.monto,0);
-  const totalFijos    = gastosFijos.filter(g => g.destino !== 'tarjeta').reduce((s,g)=>s+g.valor,0);
-  const totalUnicos   = gastosUnicosDelCiclo().reduce((s,g)=>s+(g.tarjetaId ? (g.enPresupuesto ? (g.pagado && g.presMonto != null ? g.presMonto : g.valor) : 0) : g.valor),0);
-  const arrastre      = (config.arrastreCiclo && config.arrastreCiclo.ciclo === cicloActualInicio()) ? (config.arrastreCiclo.monto || 0) : 0;
-  const disponible    = ingresoTotal - totalFijos - totalUnicos + arrastre;
+  const arrastre      = arrastreDelCiclo();
+  const disponible    = disponibleDelCiclo();
   const infoC         = calcularSemanaFinanciera(new Date()), semanas = infoC.totalSemanas || 1;
   const presupuestoBase = Math.round(disponible / semanas);
   // Lo ya gastado en las semanas cerradas de este ciclo sale del total; lo que queda se reparte en las semanas que faltan
@@ -8447,7 +8573,28 @@ const datosCicloInforme = (ciclo, lista = listaCiclosInforme()) => {
   movsConsumo.filter(m => m.tipo === 'variable').forEach(m => { varPorCat[m.categoria] = (varPorCat[m.categoria] || 0) + m.monto; });
   const limPorCat = { ...varPorCat };
   movsConsumo.filter(m => m.tipo === 'unico').forEach(m => { limPorCat[m.categoria] = (limPorCat[m.categoria] || 0) + m.monto; });
-  const limites = config.categorias.filter(c => c.limite > 0 && (!c.eliminada || (limPorCat[c.nombre] || 0) > 0)).map(c => ({ nombre: c.nombre, emoji: c.emoji, limite: c.limite, gastado: limPorCat[c.nombre] || 0 }));
+  // Presupuesto por categoría: misma regla que en Inicio (gastos del día a día que tocan el presupuesto + únicos pagados de gasto)
+  const sobreReal = {};
+  variables.forEach(g => { if (!g.fuera) sobreReal[g.categoria] = (sobreReal[g.categoria] || 0) + (g.cantidad || 0); });
+  unicos.forEach(g => { if (!g.tarjetaId && !g.ahorroId && !g.invId && !g.deudaId) sobreReal[g.categoria] = (sobreReal[g.categoria] || 0) + (g.valor || 0); });
+  const elegible = n => { const c = config.categorias.find(x => x.nombre === n); return !c || (c.grupo !== 'ahorro' && c.grupo !== 'deuda'); };
+  const planGuardado = !esActual && arch && Array.isArray(arch.sobres);
+  const plan = !esActual && !planGuardado ? [] : esActual
+    ? config.categorias.filter(c => c.limite > 0 && elegible(c.nombre) && (!c.eliminada || (sobreReal[c.nombre] || 0) > 0)).map(c => ({ nombre: c.nombre, limite: c.limite }))
+    : arch.sobres;
+  const limites = plan.map(p => { const c = config.categorias.find(x => x.nombre === p.nombre); return { nombre: p.nombre, emoji: c ? c.emoji : '', limite: p.limite, gastado: sobreReal[p.nombre] || 0 }; })
+    .sort((a, b) => b.limite - a.limite);
+  const varCat = {};   // sin presupuesto: solo el día a día (los únicos ya se planean aparte), igual que en Inicio
+  variables.forEach(g => { if (!g.fuera) varCat[g.categoria] = (varCat[g.categoria] || 0) + (g.cantidad || 0); });
+  const sinSobre = Object.entries(varCat).filter(([n, v]) => v > 0 && elegible(n) && !plan.some(p => p.nombre === n)).sort((a, b) => b[1] - a[1]);
+  const sobresInfo = { real: sobreReal, planGuardado: esActual || planGuardado, totalPlan: limites.reduce((t, l) => t + l.limite, 0), totalReal: limites.reduce((t, l) => t + l.gastado, 0), sinSobre, totalSinSobre: sinSobre.reduce((t, x) => t + x[1], 0) };
+  // Gastos únicos del ciclo con su estado (en curso: todos; cerrado: los que quedaron archivados)
+  const unicosLista = (esActual ? gastosUnicosMes.filter(g => g.cicloInicio === ciclo) : ((arch && arch.unicos) || [])).map(g => {
+    const dTipo = g.ahorroId ? 'ahorro' : g.invId ? 'inversion' : g.deudaId ? 'deuda' : 'gasto';
+    const dNom = g.ahorroId ? (ahorrosInversiones.find(a => a.id === g.ahorroId) || {}).nombre : g.invId ? (inversiones.find(i => i.id === g.invId) || {}).nombre : g.deudaId ? (pasivos.find(x => x.id === g.deudaId) || {}).nombre : null;
+    const tj = g.tarjetaId && typeof prodDe === 'function' && prodDe(g.tarjetaId) ? prodDe(g.tarjetaId).nombre : (g.tarjetaId ? 'tarjeta' : '');
+    return { nombre: g.nombre, categoria: g.categoria, monto: g.valor || 0, pagado: esActual ? !!g.pagado : true, tipo: dTipo, dest: dNom, tarjeta: tj };
+  }).sort((a, b) => Number(a.pagado) - Number(b.pagado) || b.monto - a.monto);
 
   const topGastos = movsConsumo.filter(m => m.tipo !== 'fijo')
     .map(m => ({ fecha: m.fecha, categoria: m.categoria, nota: m.nombre, monto: m.monto, tipo: m.tipo === 'unico' ? 'Único' : 'Variable' }))
@@ -8475,7 +8622,7 @@ const datosCicloInforme = (ciclo, lista = listaCiclosInforme()) => {
     totVariable, totUnicos, consumo, sinAsignar, usoFondos, pendientes,
     movsAhorro, movsDeuda, movsConsumo, porGrupoCat, fijosTodos, pasivosInfo, retirosCiclo, retirosPend, totRetiros,
     tasaAhorro: ingreso > 0 ? aportes / ingreso * 100 : 0,
-    grupos, sinClasifCats, porCategoria, porCatVar: varPorCat, semanas: semanasRes, limites, topGastos,
+    grupos, sinClasifCats, porCategoria, porCatVar: varPorCat, semanas: semanasRes, limites, sobresInfo, unicosLista, topGastos,
     nVariables: nVarConsumo, fijosLista: fijos,
     diasRestantes: esActual ? Math.max(1, Math.round((parseFecha(finDeCicloInforme(ciclo, lista)) - hoyD) / 86400000) + 1) : 0,
   };
@@ -8512,7 +8659,7 @@ const hallazgosInforme = (d, prev, plan, minimo) => {
     else if (p < -5) H.push({ ok: true, txt: `Gastaste <b>${fmtS(-dif)}</b> menos que el ciclo anterior (${pctRP(p)})${top ? `, sobre todo en <b>${esc(top.cat)}</b>` : ''}.` });
   }
   const supera = d.limites.filter(l => l.gastado > l.limite).sort((a, b) => (b.gastado - b.limite) - (a.gastado - a.limite));
-  if (supera.length) H.push({ ok: false, txt: `<b>${esc(supera[0].nombre)}</b> superó su límite por <b>${fmtS(supera[0].gastado - supera[0].limite)}</b>${supera.length > 1 ? ` (y ${supera.length - 1} categoría${supera.length > 2 ? 's' : ''} más)` : ''}.` });
+  if (supera.length) H.push({ ok: false, txt: `<b>${esc(supera[0].nombre)}</b> superó su presupuesto por <b>${fmtS(supera[0].gastado - supera[0].limite)}</b>${supera.length > 1 ? ` (y ${supera.length - 1} categoría${supera.length > 2 ? 's' : ''} más)` : ''}.` });
   const excedidas = d.semanas.filter(s => !s.actual && s.gastado > s.presupuesto);
   const cerradas = d.semanas.filter(s => !s.actual);
   if (cerradas.length) {
@@ -8541,7 +8688,7 @@ const hallazgosInforme = (d, prev, plan, minimo) => {
 const recomendacionesInforme = (d, prev, plan, minimo) => {
   const R = [];
   d.limites.filter(l => l.gastado > l.limite).sort((a, b) => (b.gastado - b.limite) - (a.gastado - a.limite)).slice(0, 2)
-    .forEach(l => R.push({ icono: 'target', txt: `Baja <b>${esc(l.nombre)}</b> de ${fmtS(l.gastado)} a su límite de <b>${fmtS(l.limite)}</b> el próximo ciclo (−${fmtS(l.gastado - l.limite)}).` }));
+    .forEach(l => R.push({ icono: 'target', txt: `Baja <b>${esc(l.nombre)}</b> de ${fmtS(l.gastado)} a su presupuesto de <b>${fmtS(l.limite)}</b> el próximo ciclo (−${fmtS(l.gastado - l.limite)}).` }));
   const subio = cambiosCategorias(d, prev, 'porCatVar').find(x => x.diff > 50000 && x.antes > 0 && x.diff / x.antes > 0.25 && !R.some(r => r.txt.includes(esc(x.cat))));
   if (subio) R.push({ icono: 'trend-down', txt: `Tu gasto variable en <b>${esc(subio.cat)}</b> subió ${fmtS(subio.diff)} frente al ciclo anterior: apúntale a <b>${fmtS(subio.antes)}</b>.` });
   if (d.esActual && d.retirosPend.length) {
@@ -8654,6 +8801,59 @@ const rpPaginaResumen = (d, prev, hall) => {
     ${d.esActual && d.pendientes > 0 ? `<div class="rp-nota">Faltan por pagar ${fmtS(d.pendientes)} en gastos fijos y únicos de este ciclo; no están incluidos.</div>` : ''}`;
 };
 
+/* Página: ingresos del ciclo, presupuesto por categoría y gastos únicos (v7.2) */
+const destinoIngresoRP = ie => (ie.destino === 'ahorro' || ie.destino === 'inversion') ? `Aporte · ${esc(nombreDestinoGF(ie) || 'fondo')}` : ie.destino === 'deuda' ? `Abono · ${esc(nombreDestinoGF(ie) || 'deuda')}` : 'Disponible para gastar';
+const rpPaginaPresupuesto = (d, prev) => {
+  const S = d.sobresInfo, extras = d.extras.slice().sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const ingresos = `<table class="rp-tabla"><thead><tr><th>Concepto</th><th>Fecha</th><th>A dónde fue</th><th>Monto</th></tr></thead><tbody>
+    <tr><td>${d.ingresoSupuesto ? 'Salario (supuesto: ingreso actual)' : 'Salario'}</td><td>—</td><td>Disponible para gastar</td><td><b>${fmtS(d.ingresoBase)}</b></td></tr>
+    ${extras.map(ie => `<tr><td>${esc(ie.nombre || 'Ingreso extra')}${ie.tipo && ie.tipo !== ie.nombre ? `<br><small>${esc(ie.tipo)}</small>` : ''}</td><td>${ie.fecha ? fechaLegible(ie.fecha) : '—'}</td><td>${destinoIngresoRP(ie)}</td><td><b>${fmtS(ie.monto || 0)}</b></td></tr>`).join('')}
+    <tr class="rp-subtotal"><td colspan="3"><b>Total del ciclo</b>${extras.length ? ` · ${extras.length} ingreso${extras.length === 1 ? '' : 's'} extra por ${fmtS(d.totalExtras)}` : ' · sin ingresos extra'}</td><td><b>${fmtS(d.ingreso)}</b></td></tr>
+    </tbody></table>`;
+  const L = d.limites, dif = S.totalPlan - S.totalReal;
+  const filaS = l => {
+    const q = l.limite - l.gastado, p = l.limite ? l.gastado / l.limite * 100 : 0;
+    return `<tr><td>${catIcoRP(l.nombre)}${esc(l.nombre)}</td><td>${fmtS(l.limite)}</td><td><b>${fmtS(l.gastado)}</b></td>
+      <td>${q >= 0 ? `<span style="color:${RP.bronze};font-weight:700">Quedó ${fmtS(q)}</span>` : `<span style="color:${RP.amber};font-weight:800">Se pasó ${fmtS(-q)}</span>`}</td>
+      <td style="min-width:90px">${rpBarra(l.gastado, l.limite, p > 100 ? RP.amber : p >= 85 ? RP.bronze : RP.gold, 7)}<small>${pctRP(p)}</small></td></tr>`;
+  };
+  let porRep = null;
+  if (d.esActual) { try { porRep = Math.round(estadoPresupuestos().porRepartir); } catch (e) {} }
+  const presupuesto = L.length ? `<table class="rp-tabla"><thead><tr><th>Categoría</th><th>Presupuesto</th><th>Gastado</th><th>Diferencia</th><th>Uso</th></tr></thead><tbody>
+      ${L.map(filaS).join('')}
+      <tr class="rp-subtotal"><td><b>Total</b></td><td><b>${fmtS(S.totalPlan)}</b></td><td><b>${fmtS(S.totalReal)}</b></td><td>${dif >= 0 ? `<b style="color:${RP.bronze}">Quedó ${fmtS(dif)}</b>` : `<b style="color:${RP.amber}">Se pasó ${fmtS(-dif)}</b>`}</td><td>${pctRP(S.totalPlan ? S.totalReal / S.totalPlan * 100 : 0)}</td></tr>
+      ${S.totalSinSobre > 0 ? `<tr><td colspan="2">Categorías sin presupuesto</td><td><b>${fmtS(S.totalSinSobre)}</b></td><td colspan="2"><small>${S.sinSobre.slice(0, 4).map(([n, v]) => `${esc(n)} ${fmtS(v)}`).join(' · ')}${S.sinSobre.length > 4 ? ' …' : ''}</small></td></tr>` : ''}
+      </tbody></table>
+      <div class="rp-nota">${L.filter(l => l.gastado > l.limite).length ? `${L.filter(l => l.gastado > l.limite).length} de ${L.length} categorías se pasaron. ` : `Ninguna categoría se pasó. `}Cuenta los gastos del día a día que tocan tu presupuesto y los gastos únicos pagados; los gastos fijos van aparte.${porRep != null && porRep !== 0 ? (porRep > 0 ? ` Quedan ${fmtS(porRep)} sin repartir este ciclo.` : ` Repartiste ${fmtS(-porRep)} más de lo disponible.`) : ''}</div>`
+    : rpVacio(d.esActual ? 'Aún no repartes tu presupuesto por categoría. Hazlo en Inicio → Presupuesto por categoría.' : 'Este ciclo se cerró antes de que existiera el presupuesto por categoría: no tiene montos guardados para comparar.');
+  return `
+    <div class="rp-tiles rp-tiles-3">
+      ${rpTile('Ingreso del ciclo', fmtS(d.ingreso), d.totalExtras ? `${fmtS(d.ingresoBase)} salario + ${fmtS(d.totalExtras)} extra` : 'Solo salario', RP.navy)}
+      ${rpTile('Presupuesto por categoría', fmtS(S.totalPlan), L.length ? `${L.length} categorías` : 'Sin repartir', RP.gold)}
+      ${rpTile('Gastado en esas categorías', fmtS(S.totalReal), L.length ? (dif >= 0 ? `Quedó ${fmtS(dif)}` : `Se pasó ${fmtS(-dif)}`) : '—', dif >= 0 ? RP.steel : RP.amber)}
+    </div>
+    <h2 class="rp-h2">Ingresos del ciclo</h2>${ingresos}
+    <h2 class="rp-h2">Presupuesto por categoría</h2>${presupuesto}`;
+};
+const rpPaginaUnicos = d => {
+  const U = d.unicosLista, totU = U.reduce((t, g) => t + g.monto, 0);
+  const pag = U.filter(g => g.pagado).reduce((t, g) => t + g.monto, 0);
+  const destU = g => g.tipo === 'ahorro' || g.tipo === 'inversion' ? `Aporte · ${esc(g.dest || 'fondo')}` : g.tipo === 'deuda' ? `Abono · ${esc(g.dest || 'deuda')}` : esc(g.categoria || '—');
+  const unicos = U.length ? `<table class="rp-tabla"><thead><tr><th>Nombre</th><th>Categoría o destino</th><th>Monto</th><th>Estado</th></tr></thead><tbody>
+      ${U.map(g => `<tr><td>${esc(g.nombre)}${g.tarjeta ? `<br><small>con ${esc(g.tarjeta)}</small>` : ''}</td><td>${destU(g)}</td><td><b>${fmtS(g.monto)}</b></td><td>${g.pagado ? `<span style="color:${RP.bronze};font-weight:800">Pagado</span>` : `<span style="color:${RP.amber};font-weight:800">Pendiente</span>`}</td></tr>`).join('')}
+      <tr class="rp-subtotal"><td colspan="2"><b>Total</b></td><td colspan="2"><b>${fmtS(totU)}</b></td></tr>
+      </tbody></table>`
+    : rpVacio('Sin gastos únicos en este ciclo.');
+  return `
+    <div class="rp-tiles rp-tiles-3">
+      ${rpTile('Total pagado', fmtS(pag), (n => `${n} gasto${n === 1 ? '' : 's'}`)(U.filter(g => g.pagado).length), RP.gold)}
+      ${rpTile('Total pendiente', fmtS(totU - pag), (n => `${n} gasto${n === 1 ? '' : 's'}`)(U.filter(g => !g.pagado).length), RP.amber)}
+      ${rpTile('Total únicos', fmtS(totU), `${pctRP(d.ingreso > 0 ? totU / d.ingreso * 100 : 0, 1)} del ingreso`, RP.navy)}
+    </div>
+    <h2 class="rp-h2">Cada gasto único</h2>${unicos}
+    <div class="rp-nota">${d.esActual ? 'Ciclo en curso: los pendientes aún no se pagan.' : 'Ciclo cerrado: solo quedan archivados los gastos únicos que se marcaron como pagados.'} Los aportes y abonos también aparecen en Ahorro e inversión y en Deudas.</div>`;
+};
+
 const rpPaginaGastos = (d, prev) => {
   const cats = Object.entries(d.porCategoria).sort((a, b) => b[1] - a[1]);
   const top = cats.slice(0, 6), resto = cats.slice(6).reduce((s, x) => s + x[1], 0);
@@ -8670,9 +8870,11 @@ const rpPaginaGastos = (d, prev) => {
   if (prev) {
     const filas = [
       ['Ingreso', d.ingreso, prev.ingreso, true],
+      ['Ingresos extra', d.totalExtras, prev.totalExtras, true],
       ['Gasto total', d.consumo, prev.consumo, false],
       ['Gastos variables', d.totVariable, prev.totVariable, false],
       ['Gastos fijos', d.totFijoConsumo, prev.totFijoConsumo, false],
+      ['Gastos únicos', d.totUnicos, prev.totUnicos, false],
       ['Ahorro e inversión', d.aportes, prev.aportes, true],
       ['Pago de deudas', d.pagoDeudas, prev.pagoDeudas, true],
     ];
@@ -8759,7 +8961,7 @@ const rpPagina503020 = d => {
       ${sc.length ? ` Sin clasificar: ${sc.slice(0, 6).map(([c, v]) => `${esc(c)} (${fmtS(v)})`).join(', ')}${sc.length > 6 ? '…' : ''}.` : ''}</div>
     <h2 class="rp-h2">Semana a semana</h2>
     ${semanas}
-    ${lims ? `<h2 class="rp-h2">Límites por categoría</h2>${lims}<div class="rp-nota">Cuenta gastos variables y únicos pagados, igual que en Inicio.</div>` : ''}`;
+    `;
 };
 
 /* ─── Secciones por grupo ─── */
@@ -8776,7 +8978,7 @@ const rpPaginaGrupo = (d, prev, grupo, ref) => {
   const mapa = d.porGrupoCat[grupo] || {};
   const total = d.grupos[grupo];
   const filas = Object.entries(mapa).sort((a, b) => b[1] - a[1]);
-  const tabla = filas.length ? `<table class="rp-tabla"><thead><tr><th>Categoría</th><th>Monto</th><th>% ingreso</th><th>% del grupo</th><th>Cambio</th><th>Límite · usado</th></tr></thead><tbody>
+  const tabla = filas.length ? `<table class="rp-tabla"><thead><tr><th>Categoría</th><th>Monto</th><th>% ingreso</th><th>% del grupo</th><th>Cambio</th><th>Presupuesto · usado</th></tr></thead><tbody>
     ${filas.map(([c, v]) => {
       const cat = config.categorias.find(x => x.nombre === c);
       const lim = d.limites.find(l => l.nombre === c);
@@ -8787,7 +8989,7 @@ const rpPaginaGrupo = (d, prev, grupo, ref) => {
     </tbody></table>` : rpSinMov();
   return `${rpTilesGrupo(d, prev, total, prev ? prev.grupos[grupo] : null, `Referencia: ${ref}% del ingreso`)}
     <h2 class="rp-h2">Detalle por categoría</h2>${tabla}
-    <div class="rp-nota">Incluye gastos fijos, variables y únicos de las categorías que marcaste en este grupo en Ajustes. El límite y su uso cuentan gastos variables y únicos.</div>`;
+    <div class="rp-nota">Incluye gastos fijos, variables y únicos de las categorías que marcaste en este grupo en Ajustes. El presupuesto y su uso cuentan gastos del día a día y únicos pagados, igual que en Inicio.</div>`;
 };
 const rpPaginaNecesidades = (d, prev) => rpPaginaGrupo(d, prev, 'necesidad', 50);
 const rpPaginaDeseos = (d, prev) => rpPaginaGrupo(d, prev, 'deseo', 30);
@@ -9061,11 +9263,13 @@ const construirInforme = ciclo => {
   const recs = recomendacionesInforme(d, prev, plan, minimo);
   const paginas = [
     { t: '', c: rpPaginaResumen(d, prev, hall), portada: true },
+    { t: 'Ingresos y presupuesto', c: rpPaginaPresupuesto(d, prev) },
     { t: 'Ingresos y gastos', c: rpPaginaGastos(d, prev) },
     { t: 'Regla 50/30/20 y semanas', c: rpPagina503020(d) },
     { t: 'Necesidades', c: rpPaginaNecesidades(d, prev) },
     { t: 'Deseos', c: rpPaginaDeseos(d, prev) },
     { t: 'Gastos fijos', c: rpPaginaFijos(d) },
+    { t: 'Gastos únicos', c: rpPaginaUnicos(d) },
     { t: 'Gastos variables', c: rpPaginaVariables(d, prev) },
     { t: 'Ahorro e inversión', c: rpPaginaAhorro(d, prev) },
     { t: 'Deudas', c: rpPaginaDeudas(d, prev) },
@@ -10279,7 +10483,7 @@ const abrirDetalleEnt = (id) => {
   document.getElementById('modalDetalleEnt').classList.add('open');
 };
 const cerrarDetalleEnt = () => document.getElementById('modalDetalleEnt').classList.remove('open');
-['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj','modalMovs','modalImportar'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
+['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj','modalMovs','modalImportar','modalSobres'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
 cargarCuentas();
 
 /* ══════════════════════════════════════════════
@@ -10380,7 +10584,8 @@ const repararDatosV7 = () => {
 let _impItems = [];
 const PALABRAS_CAT = [
   [/almuerz|comida|cena|desayun|restaur|helad|arepa|perro calient|hamburg|pizza|salchipap|empanad|caf[eé]|tinto|gaseosa|mecato|onces|pollo|corrientazo|domicil/i, ['Comer fuera']],
-  [/gasolin|tanque|taxi|bus|uber|didi|pasaje|parquead|peaje|moto(?!r)|mototaxi/i, ['Transporte']],
+  [/gasolin|tanque|acpm|tanquear/i, ['Gasolina', 'Combustible', 'Transporte']],
+  [/taxi|bus|uber|didi|pasaje|parquead|peaje|moto(?!r)|mototaxi/i, ['Transporte']],
   [/mercad|super|d1|\bara\b|[eé]xito|ol[ií]mpica|tienda|pan\b|huevo|leche|verdura|fruta/i, ['Supermercado', 'Alimentación']],
   [/farmac|droguer|medic|pastill|consulta|cita/i, ['Salud']],
   [/cine|juego|xbox|salida|\bbar\b|cerveza|trago|rumba|discoteca/i, ['Ocio']],
@@ -10392,7 +10597,9 @@ const PALABRAS_CAT = [
 ];
 const adivinarCategoria = nota => {
   const t = String(nota || '').trim().toLowerCase(), activas = catsActivas().map(c => c.nombre);
-  if (t) { // primero lo que ya usaste con esa misma nota
+  if (t) { // primero una categoría con ese mismo nombre, luego lo que ya usaste con esa nota
+    const exacta = activas.find(c => { const n = c.toLowerCase(); return t === n || t.startsWith(n + ' '); });
+    if (exacta) return exacta;
     let hit = null;
     [semanaActual, ...historial].forEach(w => (w.gastos || []).forEach(g => { if (!hit && String(g.nota || '').trim().toLowerCase() === t && activas.includes(g.categoria)) hit = g.categoria; }));
     if (hit) return hit;
