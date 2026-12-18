@@ -2129,6 +2129,9 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     .pp-panel[hidden] { display: none !important; }
     .pc-ad { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-dim); margin-top: 10px; }
     .pc-ad b { color: var(--text); }
+    .pc-ad button { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: baseline; gap: 4px; }
+    .pc-ad button i { font-style: normal; color: var(--muted); font-weight: 700; }
+    .pc-nota { font-size: 12px; color: var(--muted); padding-top: 2px; }
     .pc-ad em { font-style: normal; font-weight: 700; margin-left: 2px; }
     .pc-calc small { font-size: 12px; color: var(--muted); margin-left: 4px; }
     .tag-plan { display: inline-block; vertical-align: 2px; font-size: 12px; font-weight: 700; letter-spacing: .2px; padding: 2px 7px; border-radius: 999px; margin-left: 4px; }
@@ -3640,7 +3643,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.3.3</div>
+            <div class="config-sublabel">Control financiero personal · v7.3.4</div>
           </div>
         </div>
       </div>
@@ -5907,16 +5910,18 @@ const renderPlanCiclo = () => {
   el.innerHTML = `<div class="pc-big ${P.disp < 0 ? 't-neg' : ''}">${formatCOP(P.disp)}</div>
     <div class="hero-bar"><div style="width:${w}%;${P.queda < 0 ? 'background:var(--danger)' : ''}"></div></div>
     <div class="pc-row"><span>Gastado <b>${formatCOP(P.gastado)}</b></span><span>${P.queda < 0 ? 'Te pasaste' : 'Te quedan'} <b class="${P.queda < 0 ? 't-neg' : ''}">${formatCOP(Math.abs(P.queda))}</b></span></div>
-    ${P.ahorro || P.deudas ? `<div class="pc-ad">${P.ahorro ? `<span>Ahorro <b>${formatCOP(P.ahorro)}</b> <em class="${P.pctAhorro >= 20 ? 't-pos' : 't-warn'}">${Math.round(P.pctAhorro)} %</em></span>` : ''}${P.deudas ? `<span>Deudas <b>${formatCOP(P.deudas)}</b></span>` : ''}</div>` : ''}
+    ${P.ahorro || P.deudas ? `<div class="pc-ad">${P.ahorro ? `<button type="button" onclick="irPagina('page-ahorro')">Ahorro <b>${formatCOP(P.ahorro)}</b> <em class="${P.pctAhorro >= 20 ? 't-pos' : 't-warn'}">${Math.round(P.pctAhorro)} %</em> <i>›</i></button>` : ''}${P.deudas ? `<button type="button" onclick="irPagina('page-deudas')">Deudas <b>${formatCOP(P.deudas)}</b> <i>›</i></button>` : ''}</div>` : ''}
     <div class="pm-estado">${estadoPlan(P)}</div>`;
-  const l = (t, v, cls = '') => `<div class="pc-calc ${cls}"><span>${t}</span><b>${v}</b></div>`;
-  document.getElementById('planCalc').innerHTML = l('Ingreso', '+' + formatCOP(P.ingreso))
-    + (P.ahorro ? l(`Ahorro <small>${Math.round(P.pctAhorro)} % del ingreso</small>`, _menos(P.ahorro)) : '')
-    + (P.deudas ? l('Pago de deudas', _menos(P.deudas)) : '')
-    + l('Gastos fijos', _menos(P.fijosGasto))
-    + l('Gastos únicos', _menos(P.unicosGasto))
+  const pct = v => P.ingreso > 0 ? `<small>${(Math.abs(v) / P.ingreso * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %</small>` : '';
+  const l = (t, v, cls = '', x = null) => `<div class="pc-calc ${cls}"><span>${t}${x == null ? '' : pct(x)}</span><b>${v}</b></div>`;
+  document.getElementById('planCalc').innerHTML = l('Ingreso', '+' + formatCOP(P.ingreso), '', P.ingreso)
+    + (P.ahorro ? l('Ahorro', _menos(P.ahorro), '', P.ahorro) : '')
+    + (P.deudas ? l('Pago de deudas', _menos(P.deudas), '', P.deudas) : '')
+    + l('Gastos fijos', _menos(P.fijosGasto), '', P.fijosGasto)
+    + l('Gastos únicos', _menos(P.unicosGasto), '', P.unicosGasto)
     + (Math.abs(P.arrastre) >= 1 ? l(P.arrastre > 0 ? 'Sobrante anterior' : 'Exceso anterior', (P.arrastre > 0 ? '+' : '−') + formatCOP(Math.abs(P.arrastre))) : '')
-    + l('Para el día a día', formatCOP(P.disp), 'pc-tot');
+    + l('Para el día a día', formatCOP(P.disp), 'pc-tot', P.disp)
+    + `<div class="pc-nota">Porcentajes sobre tu ingreso del ciclo</div>`;
   renderPlanMini(P);
 };
 const renderPlanMini = (P = planDelCiclo()) => {
