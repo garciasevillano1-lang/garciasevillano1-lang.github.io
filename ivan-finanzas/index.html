@@ -3643,7 +3643,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.3.4</div>
+            <div class="config-sublabel">Control financiero personal · v7.3.5</div>
           </div>
         </div>
       </div>
@@ -4247,7 +4247,8 @@ const siguientePresupuestoSemanal = (sobrante, info) => {
   }
   // Última semana del ciclo: el sobrante/exceso pasa al ciclo nuevo, repartido en todas sus semanas
   const previo = (config.arrastreCiclo && config.arrastreCiclo.ciclo === info.inicioCiclo) ? (config.arrastreCiclo.monto || 0) : 0;
-  config.arrastreCiclo = { ciclo: info.inicioCiclo, monto: previo + sobrante };
+  if (config.arrastreCiclo && config.arrastreCiclo.ciclo === info.inicioCiclo && config.arrastreCiclo.completo) sobrante = 0;   // ya incluye todo lo que sobró del ciclo
+  config.arrastreCiclo = { ...(config.arrastreCiclo && config.arrastreCiclo.ciclo === info.inicioCiclo ? config.arrastreCiclo : {}), ciclo: info.inicioCiclo, monto: previo + sobrante };
   guardarConfig();
   const semanas = Math.max(1, info.totalSemanas || 1);
   const ajusteSemana = (previo + sobrante) / semanas;
@@ -4275,7 +4276,7 @@ const migrarRepartoSemanaActual = () => {
   const info = calcularSemanaFinanciera(new Date());
   if (info.inicioCiclo !== sa.inicioCiclo) return;
   const restantes = Math.max(1, (info.totalSemanas || 1) - (info.numeroSemana || 1) + 1);
-  if ((info.numeroSemana || 1) === 1 && !presupuestoYaCerradoEsteCiclo()) {
+  if ((info.numeroSemana || 1) === 1 && !presupuestoYaCerradoEsteCiclo() && !(config.arrastreCiclo && config.arrastreCiclo.ciclo === info.inicioCiclo && config.arrastreCiclo.completo)) {
     // venía del ciclo anterior: también se incluirá cuando se calcule el presupuesto de este ciclo
     config.arrastreCiclo = { ciclo: info.inicioCiclo, monto: carry };
     guardarConfig();
@@ -4346,6 +4347,48 @@ const verificarSemana = () => {
    VERIFICACIÓN MENSUAL GASTOS FIJOS
    Reinicia el estado de pagos cada nuevo mes
 ══════════════════════════════════════════════ */
+/* Sobrante del ciclo (v7.3.5): todo lo que quedó del ciclo que cierra, no solo su última semana.
+   ingreso + extras + sobrante anterior − fijos pagados − únicos pagados − gastos del día a día */
+const sobranteDeCiclo = (arch, hasta) => {
+  // por fechas (desde el inicio del ciclo hasta el día antes del ciclo nuevo): un cambio de día de pago no lo descuadra
+  const ciclo = arch.ciclo, sum = (a, f) => a.reduce((t, g) => t + (+f(g) || 0), 0);
+  const enRango = f => f && f >= ciclo && (!hasta || f < hasta);
+  const extras = sum(ingresosExtra.filter(ie => enRango(ie.fecha)), ie => ie.monto);
+  const fijos = sum((arch.pagos || []).filter(g => g.destino !== 'tarjeta'), g => g.valor), unicos = sum((arch.unicos || []).map(g => ({ ...g, pagado: true })), _valorUnicoPres);   // lo archivado ya está pagado
+  let gastado = 0; const ver = g => { if (!g.fuera && g.fecha && (g.ciclo ? g.ciclo === ciclo : enRango(g.fecha))) gastado += g.cantidad || 0; };
+  historial.forEach(w => (w.gastos || []).forEach(ver)); (semanaActual.gastos || []).forEach(ver);
+  const ingreso = (arch.ingresoBase || 0) + extras, arrastre = arch.arrastre || 0;
+  return { ingreso, extras, arrastre, fijos, unicos, gastado, monto: Math.round(ingreso + arrastre - fijos - unicos - gastado) };
+};
+const aplicarSobranteCiclo = (arch, cicloNuevo) => {
+  if (!arch || !cicloNuevo || arch.ciclo >= cicloNuevo) return null;
+  const S = sobranteDeCiclo(arch, cicloNuevo);
+  const antes = config.arrastreCiclo && config.arrastreCiclo.ciclo === cicloNuevo ? (config.arrastreCiclo.monto || 0) : 0;
+  arch.sobrante = S.monto;
+  config.arrastreCiclo = { ciclo: cicloNuevo, monto: S.monto, completo: true, de: arch.ciclo };
+  // la semana en curso ya traía su parte del sobrante de la última semana: se ajusta a la diferencia
+  const info = calcularSemanaFinanciera(new Date()), dif = S.monto - antes;
+  if (Math.abs(dif) >= 1 && semanaActual && semanaActual.inicioCiclo === cicloNuevo && !presupuestoYaCerradoEsteCiclo()) {
+    const restantes = Math.max(1, (info.totalSemanas || 1) - (info.numeroSemana || 1) + 1);
+    semanaActual.ajusteSemana = (semanaActual.ajusteSemana || 0) + dif / restantes;
+    semanaActual.presupuesto = Math.round((semanaActual.presupuesto || 0) + dif / restantes);
+    guardarSemana();
+  }
+  config.arrastres = { ...(config.arrastres || {}), [cicloNuevo]: S.monto };
+  guardarConfig();
+  return S;
+};
+/* Reparación única: ciclos que ya empezaron con solo el sobrante de la última semana */
+const repararSobranteCiclo = () => {
+  const act = cicloActualInicio(), a = config.arrastreCiclo;
+  if (config.sobranteV735 === act) return;
+  const arch = historialPagos.find(h => h.ciclo && h.ciclo < act);
+  if (!arch || localStorage.getItem('gfCicloActual') !== act || presupuestoYaCerradoEsteCiclo() || (a && a.ciclo === act && a.completo)) { config.sobranteV735 = act; guardarConfig(); return; }
+  const antes = a && a.ciclo === act ? (a.monto || 0) : 0;
+  const S = aplicarSobranteCiclo(arch, act);
+  config.sobranteV735 = act; guardarConfig(); guardarHistorialPagos();
+  if (S && Math.abs(S.monto - antes) >= 1) setTimeout(() => mostrarToast(`Sobrante del ciclo anterior corregido: ${formatCOP(S.monto)} (antes solo la última semana: ${formatCOP(antes)})`, 'success'), 1500);
+};
 const verificarMesGF = () => {
   const cicloHoy = cicloActualInicio();
   const cicloGuardado = localStorage.getItem('gfCicloActual');
@@ -4364,8 +4407,10 @@ const verificarMesGF = () => {
     const ingresoExtraCiclo = ingresosExtra
       .filter(ie => cicloDeFechaStr(ie.fecha) === cicloGuardado)
       .reduce((s,ie) => s+ie.monto, 0);
+    const _arrPrev = (config.arrastres || {})[cicloGuardado] || 0;
     historialPagos.unshift({
       ciclo: cicloGuardado,
+      arrastre: _arrPrev,
       ingresoBase: config.ingresoMensual || 0,
       ingresoExtra: ingresoExtraCiclo,
       totalFijos: snapshot.reduce((s,g)=>s+g.valor,0),
@@ -4374,6 +4419,7 @@ const verificarMesGF = () => {
       unicos: unicosSnapshot,
       sobres: config.categorias.filter(c => c.limite > 0 && !c.eliminada && c.grupo !== 'ahorro' && c.grupo !== 'deuda').map(c => ({ nombre: c.nombre, limite: c.limite })),
     });
+    try { aplicarSobranteCiclo(historialPagos[0], cicloHoy); } catch (e) { console.error(e); }
     guardarHistorialPagos();
     // Reiniciar estado de pagados (los fijos se mantienen porque son recurrentes, solo se resetea el check mensual)
     gastosFijos.forEach(g => _renombrarRef('fijo:' + g.id, 'fijo:' + g.id + '@' + cicloGuardado));
@@ -5919,7 +5965,7 @@ const renderPlanCiclo = () => {
     + (P.deudas ? l('Pago de deudas', _menos(P.deudas), '', P.deudas) : '')
     + l('Gastos fijos', _menos(P.fijosGasto), '', P.fijosGasto)
     + l('Gastos únicos', _menos(P.unicosGasto), '', P.unicosGasto)
-    + (Math.abs(P.arrastre) >= 1 ? l(P.arrastre > 0 ? 'Sobrante anterior' : 'Exceso anterior', (P.arrastre > 0 ? '+' : '−') + formatCOP(Math.abs(P.arrastre))) : '')
+    + (Math.abs(P.arrastre) >= 1 ? l(`${P.arrastre > 0 ? 'Sobrante' : 'Exceso'} del ciclo anterior${config.arrastreCiclo && config.arrastreCiclo.de ? ` <small>del ${fechaLegible(config.arrastreCiclo.de)}</small>` : ''}`, (P.arrastre > 0 ? '+' : '−') + formatCOP(Math.abs(P.arrastre))) : '')
     + l('Para el día a día', formatCOP(P.disp), 'pc-tot', P.disp)
     + `<div class="pc-nota">Porcentajes sobre tu ingreso del ciclo</div>`;
   renderPlanMini(P);
@@ -9070,16 +9116,16 @@ const rpPaginaPresupuesto = (d, prev) => {
 /* Plan del ciclo en el informe: la misma resta que la app */
 const planCerradoInforme = (arch, ingresoBase, totalExtras, nEx, variables, limites, S) => {
   const sum = (a, f) => a.reduce((t, g) => t + (+f(g) || 0), 0);
-  const pagos = ((arch && arch.pagos) || []).filter(g => g.destino !== 'tarjeta'), uni = (arch && arch.unicos) || [];
+  const pagos = ((arch && arch.pagos) || []).filter(g => g.destino !== 'tarjeta'), uni = ((arch && arch.unicos) || []).map(g => ({ ...g, pagado: true }));
   const fijosGasto = sum(pagos.filter(g => tipoFijoPlan(g) === 'gasto'), g => g.valor), fijosAh = sum(pagos.filter(g => tipoFijoPlan(g) !== 'gasto'), g => g.valor);
   const unicos = sum(uni, _valorUnicoPres), ingreso = ingresoBase + totalExtras;
   const ahorro = sum(pagos.filter(g => tipoFijoPlan(g) === 'ahorro'), g => g.valor) + sum(uni.filter(g => tipoUnicoPlan(g) === 'ahorro'), _valorUnicoPres);
   const deudas = sum(pagos.filter(g => tipoFijoPlan(g) === 'deuda'), g => g.valor) + sum(uni.filter(g => tipoUnicoPlan(g) === 'deuda'), _valorUnicoPres);
   const unicosGasto = sum(uni.filter(g => tipoUnicoPlan(g) === 'gasto'), _valorUnicoPres);
-  const disp = ingreso - fijosGasto - fijosAh - unicos, gastado = sum(variables.filter(g => !g.fuera), g => g.cantidad);
+  const disp = ingreso - fijosGasto - fijosAh - unicos + ((arch && arch.arrastre) || 0), gastado = sum(variables.filter(g => !g.fuera), g => g.cantidad);
   const uniCat = {}; uni.forEach(g => { if (!g.tarjetaId && !g.ahorroId && !g.invId && !g.deudaId) uniCat[g.categoria] = (uniCat[g.categoria] || 0) + (g.valor || 0); });
   const cubiertos = 0;
-  return { cerrado: true, cubiertos, ahorro, deudas, unicosGasto, pctAhorro: ingreso > 0 ? ahorro / ingreso * 100 : 0, base: ingresoBase, totEx: totalExtras, nEx, ingreso, fijosGasto, fijosAh, unicos, arrastre: 0, disp, gastado, queda: disp - gastado,
+  return { cerrado: true, cubiertos, ahorro, deudas, unicosGasto, pctAhorro: ingreso > 0 ? ahorro / ingreso * 100 : 0, base: ingresoBase, arrastre: (arch && arch.arrastre) || 0, totEx: totalExtras, nEx, ingreso, fijosGasto, fijosAh, unicos, disp, gastado, queda: disp - gastado,
     repartido: (S && S.totalPlan || 0) - cubiertos, nSobres: limites.length };
 };
 const rpPlanCiclo = d => {
@@ -9940,6 +9986,7 @@ const inicializar = () => {
   migrarRepartoSemanaActual();
   const cierrePendiente = cierreCicloPendiente();
   if (!cierrePendiente) verificarMesGF(); // primer uso: registra el ciclo actual
+  if (!cierrePendiente) { try { repararSobranteCiclo(); } catch (e) { console.error(e); } }
   if (!cierrePendiente) verificarCierrePresupuesto(); // cierre automático si se acabó la ventana de gracia
   if (!cierrePendiente) asegurarSnapshotMetas(); // foto de saldos de metas al inicio de cada ciclo
   document.documentElement.setAttribute('data-theme', config.tema||'dark');
