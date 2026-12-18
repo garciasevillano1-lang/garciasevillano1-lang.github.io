@@ -2131,6 +2131,9 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     .pc-ad b { color: var(--text); }
     .pc-ad button { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: baseline; gap: 4px; }
     .pc-ad button i { font-style: normal; color: var(--muted); font-weight: 700; }
+    .pc-edit { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+    .pc-edit b { display: inline-flex; align-items: center; gap: 6px; }
+    .pc-edit b .ico { width: 14px; height: 14px; color: var(--muted); }
     .pc-nota { font-size: 12px; color: var(--muted); padding-top: 2px; }
     .pc-ad em { font-style: normal; font-weight: 700; margin-left: 2px; }
     .pc-calc small { font-size: 12px; color: var(--muted); margin-left: 4px; }
@@ -3643,7 +3646,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.3.5</div>
+            <div class="config-sublabel">Control financiero personal · v7.3.6</div>
           </div>
         </div>
       </div>
@@ -4379,6 +4382,27 @@ const aplicarSobranteCiclo = (arch, cicloNuevo) => {
   return S;
 };
 /* Reparación única: ciclos que ya empezaron con solo el sobrante de la última semana */
+/* El sobrante se puede corregir a mano (v7.3.6) */
+const editarSobranteCiclo = async () => {
+  const act = cicloActualInicio(), a = config.arrastreCiclo && config.arrastreCiclo.ciclo === act ? config.arrastreCiclo : null, antes = a ? (a.monto || 0) : 0;
+  const r = await uiPrompt(`Lo que te quedó del ciclo anterior y pasa a este. Ahora: ${formatCOP(antes)}${antes < 0 ? ' de exceso' : ''}. Escribe el valor real (con − adelante si fue exceso).`, String(antes), { titulo: 'Sobrante del ciclo anterior', icono: 'edit' });
+  if (r === null) return;
+  const t = String(r).trim(), neg = /^[-−]/.test(t), dig = t.replace(/\D/g, '');
+  if (!dig) { mostrarToast('Escribe un valor', 'warn'); return; }
+  const nuevo = (neg ? -1 : 1) * parseInt(dig, 10), dif = nuevo - antes;
+  config.arrastreCiclo = { ...(a || {}), ciclo: act, monto: nuevo, completo: true, manual: true };
+  config.arrastres = { ...(config.arrastres || {}), [act]: nuevo };
+  guardarConfig();
+  if (presupuestoYaCerradoEsteCiclo()) calcularYCerrarPresupuesto();   // reparte lo nuevo en las semanas que quedan
+  else if (Math.abs(dif) >= 1 && semanaActual && semanaActual.inicioCiclo === act) {
+    const info = calcularSemanaFinanciera(new Date()), restantes = Math.max(1, (info.totalSemanas || 1) - (info.numeroSemana || 1) + 1);
+    semanaActual.ajusteSemana = (semanaActual.ajusteSemana || 0) + dif / restantes;
+    semanaActual.presupuesto = Math.round((semanaActual.presupuesto || 0) + dif / restantes);
+    guardarSemana();
+  }
+  renderTodo(); try { renderGastosFijos(); } catch (e) {}
+  mostrarToast(`✓ Sobrante del ciclo anterior: ${formatCOP(nuevo)}`, 'success');
+};
 const repararSobranteCiclo = () => {
   const act = cicloActualInicio(), a = config.arrastreCiclo;
   if (config.sobranteV735 === act) return;
@@ -5965,7 +5989,7 @@ const renderPlanCiclo = () => {
     + (P.deudas ? l('Pago de deudas', _menos(P.deudas), '', P.deudas) : '')
     + l('Gastos fijos', _menos(P.fijosGasto), '', P.fijosGasto)
     + l('Gastos únicos', _menos(P.unicosGasto), '', P.unicosGasto)
-    + (Math.abs(P.arrastre) >= 1 ? l(`${P.arrastre > 0 ? 'Sobrante' : 'Exceso'} del ciclo anterior${config.arrastreCiclo && config.arrastreCiclo.de ? ` <small>del ${fechaLegible(config.arrastreCiclo.de)}</small>` : ''}`, (P.arrastre > 0 ? '+' : '−') + formatCOP(Math.abs(P.arrastre))) : '')
+    + `<button type="button" class="pc-calc pc-edit" onclick="editarSobranteCiclo()"><span>${P.arrastre < 0 ? 'Exceso' : 'Sobrante'} del ciclo anterior${config.arrastreCiclo && config.arrastreCiclo.ciclo === P.ciclo && config.arrastreCiclo.manual ? ' <small>editado</small>' : config.arrastreCiclo && config.arrastreCiclo.ciclo === P.ciclo && config.arrastreCiclo.de ? ` <small>del ${fechaLegible(config.arrastreCiclo.de)}</small>` : ''}</span><b>${P.arrastre < 0 ? '−' : '+'}${formatCOP(Math.abs(P.arrastre))} <svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></b></button>`
     + l('Para el día a día', formatCOP(P.disp), 'pc-tot', P.disp)
     + `<div class="pc-nota">Porcentajes sobre tu ingreso del ciclo</div>`;
   renderPlanMini(P);
