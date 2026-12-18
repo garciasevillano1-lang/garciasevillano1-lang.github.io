@@ -2106,6 +2106,32 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     .lista-vacia-ok { font-size: 13px; color: var(--text-dim); padding: 10px 2px 2px; display: flex; gap: 6px; align-items: center; }
     .rp-plan td { padding: 6px 10px; }
 
+
+    /* v7.3.1: Presupuesto más limpio */
+    .pc-big { font-size: 40px; font-weight: 700; letter-spacing: -1.6px; line-height: 1.05; margin-top: 12px; color: var(--text); }
+    .plan-card .hero-bar { margin-top: 16px; }
+    .pc-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--text-dim); margin-top: 10px; }
+    .pc-row b { color: var(--text); }
+    .plan-card .pm-estado { margin-top: 12px; }
+    .plan-det { margin-top: 14px; border-top: 1px solid var(--hairline); }
+    .plan-det > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 12px 0 2px; font-size: 13px; font-weight: 600; color: var(--text-dim); cursor: pointer; }
+    .plan-det > summary::-webkit-details-marker { display: none; }
+    .plan-det > summary i { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; }
+    .plan-det[open] > summary i { transform: rotate(225deg); }
+    .pc-calc { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--text-dim); padding: 7px 0; }
+    .pc-calc b { color: var(--text); font-weight: 600; }
+    .pc-calc.pc-tot { border-top: 1px solid var(--border-md); margin-top: 4px; padding-top: 10px; color: var(--text); font-weight: 700; }
+    .pc-calc.pc-tot b { font-weight: 800; }
+    .plan-det .plan-cierre { margin-top: 10px; }
+    .pp-seg { display: flex; gap: 4px; margin: 2px 20px 14px; padding: 4px; background: var(--card-alt); border: 1px solid var(--border); border-radius: 14px; }
+    .pp-seg button { flex: 1; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-dim); padding: 9px 2px; border-radius: 10px; cursor: pointer; }
+    .pp-seg button.sel { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border-md); }
+    .pp-panel[hidden] { display: none !important; }
+    .sb-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: var(--text-dim); margin-bottom: 16px; }
+    .sb-cab b { color: var(--text); }
+    .sb-fila-t small { font-weight: 500; color: var(--text-dim); }
+    .sb-fuera { margin: 2px 0 10px; }
+    .sb-vacio { font-size: 13px; color: var(--text-dim); line-height: 1.5; margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -3375,17 +3401,16 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 
     <!-- Plan del ciclo (v7.3): ingreso − fijos − únicos = día a día, y cómo va -->
     <div class="min-card plan-card" id="planCiclo">
-      <div class="min-head"><div class="min-lab">Plan del ciclo</div><div class="plan-rango" id="planRango"></div></div>
+      <div class="min-head"><div class="min-lab">Para el día a día</div><div class="plan-rango" id="planRango"></div></div>
       <div id="planFilas"></div>
-      <div class="plan-barra" id="planBarra"></div>
-      <div id="planLeyenda" class="plan-leyenda"></div>
-      <div class="plan-pie">
+      <details class="plan-det" id="planDet"><summary>Cómo se calcula<i></i></summary>
+        <div id="planCalc"></div>
         <div id="cierrePresupuestoTexto" class="plan-cierre">—</div>
         <div class="plan-acciones">
           <button class="min-link" onclick="calcularYCerrarPresupuesto()"><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> Calcular semanal</button>
           <button class="min-link" onclick="editarIngresoMensual()"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg> Modificar salario</button>
         </div>
-      </div>
+      </details>
       <div hidden><span id="ingresoMensualValor"></span><span id="disponibleDespuesFijos"></span><span id="ingresoDesglose"></span></div>
     </div>
 
@@ -3398,12 +3423,21 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
       </div>
     </div>
 
+    <div class="pp-seg" id="ppSeg" role="tablist">
+      <button type="button" role="tab" data-p="cat" class="sel" onclick="verPanelPres('cat')">Categorías</button>
+      <button type="button" role="tab" data-p="fij" onclick="verPanelPres('fij')">Fijos</button>
+      <button type="button" role="tab" data-p="uni" onclick="verPanelPres('uni')">Únicos</button>
+      <button type="button" role="tab" data-p="ext" onclick="verPanelPres('ext')">Extras</button>
+    </div>
+
+    <div class="pp-panel" data-pp="cat">
     <!-- Presupuesto por categoría: reparte lo que queda para el día a día -->
     <div class="section" id="limitesCategoriaSection" style="display:none;padding-top:2px">
-      <div class="section-title">Presupuesto por categoría</div>
       <div class="port-dist-card" id="limitesCategoriaLista"></div>
     </div>
 
+    </div>
+    <div class="pp-panel" data-pp="fij" hidden>
     <div id="secFijos"></div>
     <!-- Alertas -->
     <div id="gfAlertas"></div>
@@ -3418,28 +3452,30 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     </div>
 
     <div class="section">
-      <div class="section-title">Gastos del mes</div>
       <button class="btn-add-new" onclick="abrirModalGF()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Agregar gasto fijo</button>
       <div class="gf-lista" id="gfLista"></div>
-    </div>
-
-    <!-- Gastos únicos de este mes -->
-    <div class="section" id="secUnicos" style="padding-top:2px">
-      <div class="section-title">Gastos únicos de este ciclo</div>
-      <button class="btn-add-new" onclick="abrirModalGastoUnico()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Agregar gasto único</button>
-      <div class="inv-lista" id="gastosUnicosLista"></div>
-    </div>
-
-    <!-- Ingresos extra -->
-    <div class="section" id="secExtras" style="padding-top:2px">
-      <div class="section-title">Ingresos extra de este ciclo</div>
-      <button class="btn-add-new" onclick="abrirModalIngresoExtra()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Registrar ingreso extra</button>
-      <div class="inv-lista" id="ingresosExtraLista"></div>
     </div>
 
     <div class="section">
       <div class="section-title">Historial de ciclos anteriores</div>
       <div class="inv-lista" id="historialPagosLista"></div>
+    </div>
+    </div>
+    <div class="pp-panel" data-pp="uni" hidden>
+    <!-- Gastos únicos de este mes -->
+    <div class="section" id="secUnicos" style="padding-top:2px">
+      <button class="btn-add-new" onclick="abrirModalGastoUnico()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Agregar gasto único</button>
+      <div class="inv-lista" id="gastosUnicosLista"></div>
+    </div>
+
+    </div>
+    <div class="pp-panel" data-pp="ext" hidden>
+    <!-- Ingresos extra -->
+    <div class="section" id="secExtras" style="padding-top:2px">
+      <button class="btn-add-new" onclick="abrirModalIngresoExtra()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Registrar ingreso extra</button>
+      <div class="inv-lista" id="ingresosExtraLista"></div>
+    </div>
+
     </div>
   </div>
 
@@ -3589,7 +3625,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.3.0</div>
+            <div class="config-sublabel">Control financiero personal · v7.3.1</div>
           </div>
         </div>
       </div>
@@ -5819,40 +5855,42 @@ const planDelCiclo = () => {
   return { ciclo, fin: info.finCiclo, base, totEx, nEx: ex.length, ingreso, fijosGasto, fijosAh, fijosPend, nFijosPend: pendF.length, nFijos: fj.length,
     unicos, unicosFuera, unicosPend, nUnPend: pendU.length, nUnicos: un.length, unicosAp, arrastre, disp, gastado, queda: disp - gastado, E, pasados, cubiertos };
 };
+let _ppSel = 'cat';
+const verPanelPres = k => {
+  _ppSel = k;
+  document.querySelectorAll('#ppSeg button').forEach(b => { const on = b.dataset.p === k; b.classList.toggle('sel', on); b.setAttribute('aria-selected', on); });
+  document.querySelectorAll('.pp-panel').forEach(x => { x.hidden = x.dataset.pp !== k; });
+};
 const irASeccion = id => {
   irPagina('page-gastos-fijos');
-  setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+  const k = { secExtras: 'ext', secFijos: 'fij', secUnicos: 'uni', limitesCategoriaSection: 'cat' }[id];
+  if (k) verPanelPres(k);
+  setTimeout(() => { const el = document.getElementById(k ? 'ppSeg' : id); if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 120), behavior: 'smooth' }); }, 80);
 };
 const _menos = n => (n > 0.5 ? '−' : '') + formatCOP(Math.abs(n));
+const estadoPlan = P => {
+  const pr = Math.round(P.E.porRepartir);
+  return P.pasados.length ? `<span class="t-neg">${ico('alert')} ${esc(P.pasados[0].c.nombre)} se pasó ${formatCOP(P.pasados[0].gastado - P.pasados[0].limite)}${P.pasados.length > 1 ? ` y ${P.pasados.length - 1} más` : ''}</span>`
+    : pr < 0 && P.E.sobres.length ? `<span class="t-neg">${ico('alert')} Repartiste ${formatCOP(-pr)} de más en categorías</span>`
+    : pr > 0 && P.E.sobres.length ? `<span class="t-warn">${ico('info')} Faltan ${formatCOP(pr)} por repartir en categorías</span>`
+    : !P.E.sobres.length ? `<span class="t-dim">${ico('info')} Aún no repartes por categoría</span>`
+    : `<span class="t-pos">${ico('check')} Todo en orden</span>`;
+};
 const renderPlanCiclo = () => {
   const P = planDelCiclo(), el = document.getElementById('planFilas');
   if (!el) return;
   document.getElementById('planRango').textContent = `${fechaLegible(P.ciclo)} – ${fechaLegible(P.fin)}`;
-  const pr = Math.round(P.E.porRepartir), hay = P.E.sobres.length > 0;
-  const fila = (lbl, sub, val, cls, dest) => `<button type="button" class="plan-fila ${cls || ''}" onclick="irASeccion('${dest}')">
-      <span class="pf-l"><b>${lbl}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="pf-v">${val}</span></button>`;
-  const pend = (n, v) => n ? `<em class="t-warn">falta ${formatCOP(v)}</em>` : 'todo pagado';
-  el.innerHTML = fila('Ingreso', P.totEx ? `Salario ${formatCOP(P.base)} + ${P.nEx === 1 ? '1 extra' : P.nEx + ' extras'} ${formatCOP(P.totEx)}` : 'Salario · sin extras', `<span class="t-pos">+${formatCOP(P.ingreso)}</span>`, '', 'secExtras')
-    + fila('Gastos fijos', `${P.nFijos} pagos · ${pend(P.nFijosPend, P.fijosPend)}`, _menos(P.fijosGasto + P.fijosAh), '', 'secFijos')
-    + (P.fijosAh ? `<div class="pf-nota">De esos, ${formatCOP(P.fijosAh)} van a ahorro y deudas</div>` : '')
-    + fila('Gastos únicos', P.nUnicos ? `${P.nUnicos} · ${pend(P.nUnPend, P.unicosPend)}` : 'Ninguno este ciclo', _menos(P.unicos), '', 'secUnicos')
-    + (P.unicosFuera >= 1 ? `<div class="pf-nota">La lista suma ${formatCOP(P.unicos + P.unicosFuera)}; ${formatCOP(P.unicosFuera)} del pago de tarjeta ya contaban en tus gastos</div>` : '')
-    + (Math.abs(P.arrastre) >= 1 ? fila(P.arrastre > 0 ? 'Sobrante del ciclo anterior' : 'Exceso del ciclo anterior', '', P.arrastre > 0 ? `<span class="t-pos">+${formatCOP(P.arrastre)}</span>` : `<span class="t-neg">${_menos(-P.arrastre)}</span>`, '', 'planCiclo') : '')
-    + `<div class="plan-total"><span>Para el día a día</span><b class="${P.disp < 0 ? 't-neg' : ''}">${formatCOP(P.disp)}</b></div>`
-    + (P.disp < 0 ? `<div class="plan-alerta t-neg">${ico('alert')} Tus fijos y únicos superan tu ingreso por ${formatCOP(-P.disp)}.</div>` : '')
-    + `<div class="plan-dia">
-        <div class="pd-fila"><span>Gastado del día a día</span><b>${formatCOP(P.gastado)}</b></div>
-        <div class="hero-bar plan-bar2"><div style="width:${P.disp > 0 ? Math.min(100, P.gastado / P.disp * 100) : (P.gastado > 0 ? 100 : 0)}%;${P.queda < 0 ? 'background:var(--danger)' : ''}"></div></div>
-        <div class="pd-fila"><span>${P.queda < 0 ? 'Te pasaste' : 'Te quedan'}</span><b class="${P.queda < 0 ? 't-neg' : ''}">${formatCOP(Math.abs(P.queda))}</b></div>
-      </div>`
-    + fila('Repartido en categorías', hay ? `${P.E.sobres.length} categorías${P.cubiertos >= 1 ? ` · sin contar ${formatCOP(P.cubiertos)} que ya están en gastos únicos` : ''}${P.pasados.length ? ` · <em class="t-neg">${P.pasados.length === 1 ? '1 se pasó' : P.pasados.length + ' se pasaron'}</em>` : ''}` : 'Aún sin repartir', formatCOP(P.E.repartido), '', 'limitesCategoriaSection')
-    + `<div class="plan-total plan-total-s"><span>${pr < 0 ? 'Repartiste de más' : 'Por repartir'}</span><b class="${pr < 0 ? 't-neg' : pr > 0 ? 't-warn' : 't-pos'}">${pr === 0 ? '✓ ' : ''}${formatCOP(Math.abs(pr))}</b></div>`;
-  // Barra: a dónde va el ingreso
-  const tot = Math.max(1, P.ingreso + Math.max(0, P.arrastre));
-  const seg = [['Fijos', P.fijosGasto, 'var(--salary)'], ['Ahorro y deudas', P.fijosAh, '#3f8f7a'], ['Únicos', P.unicos, 'var(--muted)'],
-    ['Gastado', Math.min(Math.max(0, P.disp), P.gastado), 'var(--accent)'], ['Te queda', Math.max(0, P.queda), 'var(--track-hi)']].filter(x => x[1] > 0);
-  document.getElementById('planBarra').innerHTML = seg.map(x => `<i style="width:${x[1] / tot * 100}%;background:${x[2]}"></i>`).join('');
-  document.getElementById('planLeyenda').innerHTML = seg.map(x => `<span><i style="background:${x[2]}"></i>${x[0]}</span>`).join('');
+  const w = P.disp > 0 ? Math.min(100, P.gastado / P.disp * 100) : (P.gastado > 0 ? 100 : 0);
+  el.innerHTML = `<div class="pc-big ${P.disp < 0 ? 't-neg' : ''}">${formatCOP(P.disp)}</div>
+    <div class="hero-bar"><div style="width:${w}%;${P.queda < 0 ? 'background:var(--danger)' : ''}"></div></div>
+    <div class="pc-row"><span>Gastado <b>${formatCOP(P.gastado)}</b></span><span>${P.queda < 0 ? 'Te pasaste' : 'Te quedan'} <b class="${P.queda < 0 ? 't-neg' : ''}">${formatCOP(Math.abs(P.queda))}</b></span></div>
+    <div class="pm-estado">${estadoPlan(P)}</div>`;
+  const l = (t, v, cls = '') => `<div class="pc-calc ${cls}"><span>${t}</span><b>${v}</b></div>`;
+  document.getElementById('planCalc').innerHTML = l('Ingreso', '+' + formatCOP(P.ingreso))
+    + l('Gastos fijos', _menos(P.fijosGasto + P.fijosAh))
+    + l('Gastos únicos', _menos(P.unicos))
+    + (Math.abs(P.arrastre) >= 1 ? l(P.arrastre > 0 ? 'Sobrante anterior' : 'Exceso anterior', (P.arrastre > 0 ? '+' : '−') + formatCOP(Math.abs(P.arrastre))) : '')
+    + l('Para el día a día', formatCOP(P.disp), 'pc-tot');
   renderPlanMini(P);
 };
 const renderPlanMini = (P = planDelCiclo()) => {
@@ -5861,7 +5899,7 @@ const renderPlanMini = (P = planDelCiclo()) => {
   if (!P.ingreso && !P.E.sobres.length) { card.style.display = 'none'; return; }
   card.style.display = '';
   const pr = Math.round(P.E.porRepartir);
-  const estado = P.pasados.length ? `<span class="t-neg">${ico('alert')} ${esc(P.pasados[0].c.nombre)} se pasó ${formatCOP(P.pasados[0].gastado - P.pasados[0].limite)}${P.pasados.length > 1 ? ` y ${P.pasados.length - 1} más` : ''}</span>`
+  const estado = estadoPlan(P), _no = P.pasados.length ? `<span class="t-neg">${ico('alert')} ${esc(P.pasados[0].c.nombre)} se pasó ${formatCOP(P.pasados[0].gastado - P.pasados[0].limite)}${P.pasados.length > 1 ? ` y ${P.pasados.length - 1} más` : ''}</span>`
     : pr < 0 && P.E.sobres.length ? `<span class="t-neg">${ico('alert')} Repartiste ${formatCOP(-pr)} de más</span>`
     : pr > 0 && P.E.sobres.length ? `<span class="t-warn">${ico('info')} Faltan ${formatCOP(pr)} por repartir</span>`
     : !P.E.sobres.length ? `<span class="t-dim">${ico('info')} Reparte tu presupuesto por categoría</span>`
@@ -5925,33 +5963,21 @@ const renderLimitesInicio = () => {
   if (!E.sobres.length && E.disp <= 0) { section.style.display = 'none'; return; }
   section.style.display = 'block';
   const pr = Math.round(E.porRepartir);
-  const msg = !E.sobres.length ? `<div class="sb-msg" style="color:var(--gold)">${ico('info')} Reparte lo que queda para el día a día entre tus categorías.</div>`
-    : pr === 0 ? `<div class="sb-msg" style="color:var(--accent)">${ico('check')} Todo tu presupuesto tiene categoría.</div>`
-    : pr > 0 ? `<div class="sb-msg" style="color:var(--gold)">${ico('info')} Te faltan ${formatCOP(pr)} por repartir.</div>`
-    : `<div class="sb-msg" style="color:var(--danger)">${ico('alert')} Repartiste ${formatCOP(-pr)} más de lo que tienes.</div>`;
   const fila = s => {
-    const pct = s.limite ? s.gastado / s.limite * 100 : 0, queda = s.limite - s.gastado;
-    const color = pct > 100 ? 'var(--danger)' : pct >= 85 ? 'var(--warn)' : 'var(--accent)';
-    const sub = queda < 0 ? `<b style="color:var(--danger)">Te pasaste ${formatCOP(-queda)}</b>`
-      : queda === 0 ? `<b style="color:var(--warn)">Presupuesto agotado</b>`
-      : `Quedan <b style="color:${pct >= 85 ? 'var(--warn)' : 'var(--text)'}">${formatCOP(queda)}</b>`;
+    const pct = s.limite ? s.gastado / s.limite * 100 : 0, color = pct > 100 ? 'var(--danger)' : pct >= 85 ? 'var(--warn)' : 'var(--accent)';
     return `<div class="sb-fila">
-      <div class="sb-fila-t"><span>${catIco(s.c)} ${esc(s.c.nombre)}</span><span style="color:${pct > 100 ? 'var(--danger)' : 'var(--text)'}">${formatCOP(s.gastado)} / ${formatCOP(s.limite)}</span></div>
+      <div class="sb-fila-t"><span>${catIco(s.c)} ${esc(s.c.nombre)}</span><span class="${pct > 100 ? 't-neg' : ''}">${formatCOP(s.gastado)} <small>/ ${formatCOP(s.limite)}</small></span></div>
       <div class="ahorro-bar-bg"><div class="ahorro-bar-fill" style="width:${Math.min(100, pct)}%;background:${color}"></div></div>
-      <div class="sb-sub">${sub}${s.unicos > 0 ? ` · incluye ${formatCOP(Math.min(s.unicos, s.limite))} en gastos únicos` : ''}</div>
+      ${pct > 100 ? `<div class="sb-sub t-neg"><b>Te pasaste ${formatCOP(s.gastado - s.limite)}</b></div>` : ''}
     </div>`;
   };
-  const fueraCats = Object.entries(E.fuera).sort((a, b) => b[1] - a[1]);
-  el.innerHTML = `
-    <div class="sb-kpis">
-      <div><small>Para el día a día</small><b>${formatCOP(E.disp)}</b></div>
-      <div><small>Repartido</small><b>${formatCOP(E.repartido)}</b></div>
-      <div><small>${pr < 0 ? 'De más' : 'Por repartir'}</small><b style="color:${pr === 0 ? 'var(--accent)' : pr > 0 ? 'var(--gold)' : 'var(--danger)'}">${formatCOP(Math.abs(pr))}</b></div>
-    </div>
-    ${msg}
+  el.innerHTML = E.sobres.length ? `
+    <div class="sb-cab"><span>Repartido <b>${formatCOP(E.repartido)}</b> de ${formatCOP(E.disp)}</span>${pr === 0 ? `<b class="t-pos">✓</b>` : `<b class="${pr < 0 ? 't-neg' : 't-warn'}">${pr < 0 ? 'De más' : 'Faltan'} ${formatCOP(Math.abs(pr))}</b>`}</div>
     ${E.sobres.map(fila).join('')}
-    ${E.totalFuera > 0 ? `<div class="sb-sub" style="margin:-2px 0 12px">Sin presupuesto: <b style="color:var(--text)">${formatCOP(E.totalFuera)}</b> en ${fueraCats.slice(0, 3).map(([n]) => esc(n)).join(', ')}${fueraCats.length > 3 ? ` y ${fueraCats.length - 3} más` : ''}</div>` : ''}
-    <button class="btn-add-new" onclick="abrirSobres()" style="margin:4px 0 0"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg> ${E.sobres.length ? 'Ajustar presupuesto' : 'Repartir presupuesto'}</button>`;
+    ${E.totalFuera > 0 ? `<div class="sb-sub sb-fuera">Sin categoría asignada: <b>${formatCOP(E.totalFuera)}</b></div>` : ''}
+    <button class="btn-add-new" onclick="abrirSobres()" style="margin:6px 0 0"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg> Ajustar presupuesto</button>`
+    : `<div class="sb-vacio">Reparte lo que tienes para el día a día entre tus categorías y ve cuánto te queda en cada una.</div>
+    <button class="btn-primary" onclick="abrirSobres()"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg> Repartir presupuesto</button>`;
 };
 
 /* — Hoja para repartir — */
