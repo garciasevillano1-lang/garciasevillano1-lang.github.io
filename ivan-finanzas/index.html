@@ -2127,6 +2127,14 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     .pp-seg button { flex: 1; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-dim); padding: 9px 2px; border-radius: 10px; cursor: pointer; }
     .pp-seg button.sel { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border-md); }
     .pp-panel[hidden] { display: none !important; }
+    .pc-ad { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-dim); margin-top: 10px; }
+    .pc-ad b { color: var(--text); }
+    .pc-ad em { font-style: normal; font-weight: 700; margin-left: 2px; }
+    .pc-calc small { font-size: 12px; color: var(--muted); margin-left: 4px; }
+    .tag-plan { display: inline-block; vertical-align: 2px; font-size: 12px; font-weight: 700; letter-spacing: .2px; padding: 2px 7px; border-radius: 999px; margin-left: 4px; }
+    .tag-ah { color: #2f7d69; background: rgba(63,143,122,.14); }
+    .tag-de { color: #7a5f9a; background: rgba(122,95,154,.14); }
+    :root:not([data-theme="light"]) .tag-ah { color: #6cc2aa; } :root:not([data-theme="light"]) .tag-de { color: #b9a0dc; }
     .sb-cuenta { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: end; gap: 6px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
     .sb-cuenta div { min-width: 0; }
     .sb-cuenta small { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3632,7 +3640,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.3.2</div>
+            <div class="config-sublabel">Control financiero personal · v7.3.3</div>
           </div>
         </div>
       </div>
@@ -5841,15 +5849,21 @@ const estadoPresupuestos = () => {
    PLAN DEL CICLO (v7.3): una sola cuenta para todo
    ingreso − fijos − ahorro/deudas fijos − únicos ± sobrante = día a día
 ══════════════════════════════════════════════ */
+/* Ahorro, deudas y gasto se separan por su destino (o por el grupo de su categoría) */
+const _grupoCatPlan = n => (config.categorias.find(c => c.nombre === n) || {}).grupo;
+const tipoFijoPlan = g => (g.destino === 'ahorro' || g.destino === 'inversion') ? 'ahorro' : g.destino === 'deuda' ? 'deuda' : _grupoCatPlan(g.categoria) === 'ahorro' ? 'ahorro' : _grupoCatPlan(g.categoria) === 'deuda' ? 'deuda' : 'gasto';
+const tipoUnicoPlan = g => (g.ahorroId || g.invId) ? 'ahorro' : (g.deudaId || g.tarjetaId) ? 'deuda' : _grupoCatPlan(g.categoria) === 'ahorro' ? 'ahorro' : _grupoCatPlan(g.categoria) === 'deuda' ? 'deuda' : 'gasto';
+const etiquetaTipoPlan = t => t === 'ahorro' ? '<span class="tag-plan tag-ah">Ahorro</span>' : t === 'deuda' ? '<span class="tag-plan tag-de">Deuda</span>' : '';
 const planDelCiclo = () => {
   const ciclo = cicloActualInicio(), info = calcularSemanaFinanciera(new Date());
   const sum = (a, f) => a.reduce((t, g) => t + (+f(g) || 0), 0);
   const base = config.ingresoMensual || 0, ex = ingresosExtraDelCiclo(), totEx = sum(ex, ie => ie.monto);
   const fj = gastosFijos.filter(g => g.destino !== 'tarjeta');
-  const esAp = g => g.destino === 'ahorro' || g.destino === 'inversion' || g.destino === 'deuda';
-  const fijosGasto = sum(fj.filter(g => !esAp(g)), g => g.valor), fijosAh = sum(fj.filter(esAp), g => g.valor);
+  const fijosGasto = sum(fj.filter(g => tipoFijoPlan(g) === 'gasto'), g => g.valor);
+  const ahorroF = sum(fj.filter(g => tipoFijoPlan(g) === 'ahorro'), g => g.valor), deudaF = sum(fj.filter(g => tipoFijoPlan(g) === 'deuda'), g => g.valor), fijosAh = ahorroF + deudaF;
   const pendF = fj.filter(g => !g.pagado), fijosPend = sum(pendF, g => g.valor);
   const un = gastosUnicosDelCiclo(), unicos = sum(un, _valorUnicoPres);
+  const ahorroU = sum(un.filter(g => tipoUnicoPlan(g) === 'ahorro'), _valorUnicoPres), deudaU = sum(un.filter(g => tipoUnicoPlan(g) === 'deuda'), _valorUnicoPres), unicosGasto = unicos - ahorroU - deudaU;
   const pendU = un.filter(g => !g.pagado), unicosPend = sum(pendU, _valorUnicoPres);
   const unicosAp = sum(un.filter(g => g.ahorroId || g.invId || g.deudaId || g.tarjetaId), _valorUnicoPres), unicosFuera = sum(un, g => g.valor) - unicos;
   const arrastre = arrastreDelCiclo(), ingreso = base + totEx;
@@ -5861,7 +5875,8 @@ const planDelCiclo = () => {
   const cubiertos = 0;
   const pasados = E.sobres.filter(x => x.gastado > x.limite).sort((a, b) => (b.gastado - b.limite) - (a.gastado - a.limite));
   return { ciclo, fin: info.finCiclo, base, totEx, nEx: ex.length, ingreso, fijosGasto, fijosAh, fijosPend, nFijosPend: pendF.length, nFijos: fj.length,
-    unicos, unicosFuera, unicosPend, nUnPend: pendU.length, nUnicos: un.length, unicosAp, arrastre, disp, gastado, queda: disp - gastado, E, pasados, cubiertos };
+    unicos, unicosFuera, unicosPend, nUnPend: pendU.length, nUnicos: un.length, unicosAp, arrastre, disp, gastado, queda: disp - gastado, E, pasados, cubiertos,
+    ahorro: ahorroF + ahorroU, deudas: deudaF + deudaU, unicosGasto, pctAhorro: ingreso > 0 ? (ahorroF + ahorroU) / ingreso * 100 : 0 };
 };
 let _ppSel = 'cat';
 const verPanelPres = k => {
@@ -5892,11 +5907,14 @@ const renderPlanCiclo = () => {
   el.innerHTML = `<div class="pc-big ${P.disp < 0 ? 't-neg' : ''}">${formatCOP(P.disp)}</div>
     <div class="hero-bar"><div style="width:${w}%;${P.queda < 0 ? 'background:var(--danger)' : ''}"></div></div>
     <div class="pc-row"><span>Gastado <b>${formatCOP(P.gastado)}</b></span><span>${P.queda < 0 ? 'Te pasaste' : 'Te quedan'} <b class="${P.queda < 0 ? 't-neg' : ''}">${formatCOP(Math.abs(P.queda))}</b></span></div>
+    ${P.ahorro || P.deudas ? `<div class="pc-ad">${P.ahorro ? `<span>Ahorro <b>${formatCOP(P.ahorro)}</b> <em class="${P.pctAhorro >= 20 ? 't-pos' : 't-warn'}">${Math.round(P.pctAhorro)} %</em></span>` : ''}${P.deudas ? `<span>Deudas <b>${formatCOP(P.deudas)}</b></span>` : ''}</div>` : ''}
     <div class="pm-estado">${estadoPlan(P)}</div>`;
   const l = (t, v, cls = '') => `<div class="pc-calc ${cls}"><span>${t}</span><b>${v}</b></div>`;
   document.getElementById('planCalc').innerHTML = l('Ingreso', '+' + formatCOP(P.ingreso))
-    + l('Gastos fijos', _menos(P.fijosGasto + P.fijosAh))
-    + l('Gastos únicos', _menos(P.unicos))
+    + (P.ahorro ? l(`Ahorro <small>${Math.round(P.pctAhorro)} % del ingreso</small>`, _menos(P.ahorro)) : '')
+    + (P.deudas ? l('Pago de deudas', _menos(P.deudas)) : '')
+    + l('Gastos fijos', _menos(P.fijosGasto))
+    + l('Gastos únicos', _menos(P.unicosGasto))
     + (Math.abs(P.arrastre) >= 1 ? l(P.arrastre > 0 ? 'Sobrante anterior' : 'Exceso anterior', (P.arrastre > 0 ? '+' : '−') + formatCOP(Math.abs(P.arrastre))) : '')
     + l('Para el día a día', formatCOP(P.disp), 'pc-tot');
   renderPlanMini(P);
@@ -6625,7 +6643,7 @@ const renderGastosUnicos = () => {
           </div>
           <div class="inv-cat-icon">${catIco(g.categoria)}</div>
           <div onclick="abrirModalGastoUnico('${g.id}')" style="cursor:pointer">
-            <div class="inv-nombre">${g.nombre}</div>
+            <div class="inv-nombre">${g.nombre} ${etiquetaTipoPlan(tipoUnicoPlan(g))}</div>
             <div class="inv-meta">${g.ahorroId ? 'Aporte a ' + ((ahorrosInversiones.find(a => a.id === g.ahorroId) || {}).nombre || 'ahorro') : g.invId ? 'Aporte a ' + ((inversiones.find(i => i.id === g.invId) || {}).nombre || 'inversión') : g.deudaId ? 'Pago de ' + ((pasivos.find(x => x.id === g.deudaId) || {}).nombre || 'deuda') : g.tarjetaId ? 'Pago de tarjeta' + (g.enPresupuesto ? ' · descuenta presupuesto' : '') : g.categoria}${g.pagado ? ' · ✓ pagado' : ' · pendiente'}</div>
           </div>
         </div>
@@ -6699,7 +6717,7 @@ const renderGastosFijos = () => {
           </div>
         </div>
         <div class="gf-info">
-          <div class="gf-name">${g.nombre}</div>
+          <div class="gf-name">${g.nombre} ${etiquetaTipoPlan(tipoFijoPlan(g))}</div>
           <div class="gf-meta">
             <span>${g.categoria}</span>${badge}
             ${g.cuentaId && typeof prodDe === 'function' && prodDe(g.cuentaId) ? `<span>· desde ${prodDe(g.cuentaId).nombre}</span>` : (g.metodo?`<span>· ${g.metodo}</span>`:'')}
@@ -9047,14 +9065,16 @@ const rpPaginaPresupuesto = (d, prev) => {
 /* Plan del ciclo en el informe: la misma resta que la app */
 const planCerradoInforme = (arch, ingresoBase, totalExtras, nEx, variables, limites, S) => {
   const sum = (a, f) => a.reduce((t, g) => t + (+f(g) || 0), 0);
-  const esAp = g => g.destino === 'ahorro' || g.destino === 'inversion' || g.destino === 'deuda';
   const pagos = ((arch && arch.pagos) || []).filter(g => g.destino !== 'tarjeta'), uni = (arch && arch.unicos) || [];
-  const fijosGasto = sum(pagos.filter(g => !esAp(g)), g => g.valor), fijosAh = sum(pagos.filter(esAp), g => g.valor);
+  const fijosGasto = sum(pagos.filter(g => tipoFijoPlan(g) === 'gasto'), g => g.valor), fijosAh = sum(pagos.filter(g => tipoFijoPlan(g) !== 'gasto'), g => g.valor);
   const unicos = sum(uni, _valorUnicoPres), ingreso = ingresoBase + totalExtras;
+  const ahorro = sum(pagos.filter(g => tipoFijoPlan(g) === 'ahorro'), g => g.valor) + sum(uni.filter(g => tipoUnicoPlan(g) === 'ahorro'), _valorUnicoPres);
+  const deudas = sum(pagos.filter(g => tipoFijoPlan(g) === 'deuda'), g => g.valor) + sum(uni.filter(g => tipoUnicoPlan(g) === 'deuda'), _valorUnicoPres);
+  const unicosGasto = sum(uni.filter(g => tipoUnicoPlan(g) === 'gasto'), _valorUnicoPres);
   const disp = ingreso - fijosGasto - fijosAh - unicos, gastado = sum(variables.filter(g => !g.fuera), g => g.cantidad);
   const uniCat = {}; uni.forEach(g => { if (!g.tarjetaId && !g.ahorroId && !g.invId && !g.deudaId) uniCat[g.categoria] = (uniCat[g.categoria] || 0) + (g.valor || 0); });
   const cubiertos = 0;
-  return { cerrado: true, cubiertos, base: ingresoBase, totEx: totalExtras, nEx, ingreso, fijosGasto, fijosAh, unicos, arrastre: 0, disp, gastado, queda: disp - gastado,
+  return { cerrado: true, cubiertos, ahorro, deudas, unicosGasto, pctAhorro: ingreso > 0 ? ahorro / ingreso * 100 : 0, base: ingresoBase, totEx: totalExtras, nEx, ingreso, fijosGasto, fijosAh, unicos, arrastre: 0, disp, gastado, queda: disp - gastado,
     repartido: (S && S.totalPlan || 0) - cubiertos, nSobres: limites.length };
 };
 const rpPlanCiclo = d => {
@@ -9064,8 +9084,10 @@ const rpPlanCiclo = d => {
   const neg = n => (n > 0.5 ? '−' : '') + fmtS(Math.abs(n));
   return `<table class="rp-tabla rp-plan"><tbody>
     ${f('Ingreso', '+' + fmtS(P.ingreso), '', P.totEx ? `Salario ${fmtS(P.base)} + extras ${fmtS(P.totEx)}` : 'Salario')}
-    ${f('Gastos fijos', neg(P.fijosGasto + P.fijosAh), '', `${P.fijosAh ? `incluye ${fmtS(P.fijosAh)} de ahorro y deudas` : ''}${P.cerrado ? (P.fijosAh ? ' · ' : '') + 'solo los pagados' : ''}`)}
-    ${f('Gastos únicos', neg(P.unicos), '', P.cerrado ? 'solo los pagados' : '')}
+    ${P.ahorro ? f('Ahorro e inversión', neg(P.ahorro), '', `${pctRP(P.pctAhorro, 1)} del ingreso · referencia 20%${P.cerrado ? ' · solo lo pagado' : ''}`) : ''}
+    ${P.deudas ? f('Pago de deudas', neg(P.deudas), '', P.cerrado ? 'solo lo pagado' : '') : ''}
+    ${f('Gastos fijos', neg(P.fijosGasto), '', P.cerrado ? 'solo los pagados' : '')}
+    ${f('Gastos únicos', neg(P.unicosGasto), '', P.cerrado ? 'solo los pagados' : '')}
     ${Math.abs(P.arrastre) >= 1 ? f(P.arrastre > 0 ? 'Sobrante del ciclo anterior' : 'Exceso del ciclo anterior', (P.arrastre > 0 ? '+' : '−') + fmtS(Math.abs(P.arrastre))) : ''}
     ${f('= Para el día a día', fmtS(P.disp), 'rp-subtotal')}
     ${f('Gastado del día a día', neg(P.gastado))}
