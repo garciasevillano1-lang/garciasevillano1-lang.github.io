@@ -2141,6 +2141,16 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     .tag-ah { color: #2f7d69; background: rgba(63,143,122,.14); }
     .tag-de { color: #7a5f9a; background: rgba(122,95,154,.14); }
     :root:not([data-theme="light"]) .tag-ah { color: #6cc2aa; } :root:not([data-theme="light"]) .tag-de { color: #b9a0dc; }
+    .metas-anio { margin-top: 4px; }
+    .ma-fila { width: 100%; display: block; background: none; border: 0; border-top: 1px solid var(--hairline); padding: 14px 0 12px; font: inherit; color: var(--text); text-align: left; cursor: pointer; }
+    .metas-anio .min-head + div .ma-fila:first-child { border-top: 0; padding-top: 10px; }
+    .ma-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+    .ma-t span { font-size: 13px; font-weight: 700; color: var(--text-dim); }
+    .ma-v { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; margin-top: 6px; }
+    .ma-v small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--text-dim); }
+    .ma-fila .hero-bar { margin-top: 10px; }
+    .ma-s { font-size: 12.5px; color: var(--text-dim); margin-top: 8px; line-height: 1.45; }
+    .ma-s .ico { width: 13px; height: 13px; vertical-align: -2px; }
     .sb-cuenta { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: end; gap: 6px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
     .sb-cuenta div { min-width: 0; }
     .sb-cuenta small { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2832,6 +2842,31 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
 </div>
 
 <!-- Modal Categoría: Crear/Editar -->
+<div class="modal-overlay" id="modalMetaAnio">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="maTitulo">Nueva meta</span>
+      <button class="modal-close" onclick="cerrarMetaAnio()"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="form-row"><label class="form-label">Nombre</label><input class="form-input" type="text" id="maNombre" placeholder="Ej: Fondo de emergencia" maxlength="40" /></div>
+    <div class="form-row"><label class="form-label">Tipo de meta</label>
+      <select class="form-input" id="maTipo" onchange="actualizarFormMetaAnio()">
+        <option value="fondo">Llegar a un saldo en un fondo</option>
+        <option value="ahorro">Ahorrar un monto en el año</option>
+        <option value="deudas">Quedar sin deudas</option>
+      </select></div>
+    <div class="form-row" id="maMontoRow"><label class="form-label">Meta</label><div class="amount-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="maMonto" placeholder="0" inputmode="numeric" /></div></div>
+    <div class="form-row" id="maFondoRow"><label class="form-label">Fondo que cuenta</label><select class="form-input" id="maFondo"></select></div>
+    <div class="form-row" id="maDesdeRow"><label class="form-label">Cuenta desde</label><input class="form-input" type="date" id="maDesde" /></div>
+    <div class="form-row" id="maBaseRow"><label class="form-label">Lo que debías al empezar</label><div class="amount-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="maBase" placeholder="0" inputmode="numeric" /></div></div>
+    <p id="maAyuda" style="font-size:12.5px;color:var(--text-dim);margin:2px 0 0;line-height:1.5"></p>
+    <div class="modal-actions">
+      <button class="btn-danger" id="maBorrar" onclick="borrarMetaAnio()"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Borrar</button>
+      <button class="btn-save" onclick="guardarMetaAnio()">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modalSobres">
   <div class="modal">
     <div class="modal-header">
@@ -3226,6 +3261,12 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
     </div>
 
     <!-- Presupuesto del ciclo: resumen en una línea; el detalle está en la pestaña Presupuesto (v7.3) -->
+    <!-- Metas del año (v7.4) -->
+    <div class="min-card metas-anio" id="metasAnioCard" style="display:none">
+      <div class="min-head"><div class="min-lab" id="metasAnioTitulo">Metas</div><button type="button" class="min-link" onclick="abrirMetaAnio()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Agregar</button></div>
+      <div id="metasAnioLista"></div>
+    </div>
+
     <div class="min-card plan-mini" id="planMini" role="button" tabindex="0" onclick="irPagina('page-gastos-fijos')" style="display:none">
       <div class="min-head"><div class="min-lab">Presupuesto del ciclo</div><span class="min-link">Ver plan <svg class="ico" aria-hidden="true"><use href="#i-down" style="transform:rotate(-90deg);transform-origin:center"/></svg></span></div>
       <div id="planMiniBody"></div>
@@ -3646,7 +3687,7 @@ symbol .ac{stroke:var(--ico-ac,var(--accent,#cda149))}
         <div class="config-row">
           <div>
             <div class="config-label">Iván Finanzas</div>
-            <div class="config-sublabel">Control financiero personal · v7.3.7</div>
+            <div class="config-sublabel">Control financiero personal · v7.4.0</div>
           </div>
         </div>
       </div>
@@ -4403,6 +4444,154 @@ const editarSobranteCiclo = async () => {
   renderTodo(); try { renderGastosFijos(); } catch (e) {}
   mostrarToast(`✓ Sobrante del ciclo anterior: ${formatCOP(nuevo)}`, 'success');
 };
+/* ══════════════════════════════════════════════
+   METAS DEL AÑO (v7.4): fondo, ahorro del año y cero deudas, medidas solas
+══════════════════════════════════════════════ */
+const ANIO_METAS = 2027;
+const pasivoPorRecibir = id => { const p = pasivos.find(x => x.id === id); return !!(p && p.porRecibir); };
+const metasAnioDefault = () => {
+  const fe = ahorrosInversiones.find(a => /emergenc/i.test((a.nombre || '') + ' ' + (a.tipo || ''))) || ahorrosInversiones[0];
+  return [
+    { id: genId(), tipo: 'fondo', nombre: 'Fondo de emergencia', monto: 20000000, fondoId: fe ? fe.id : null },
+    { id: genId(), tipo: 'ahorro', nombre: `Ahorrar en ${ANIO_METAS}`, monto: 10000000 },
+    { id: genId(), tipo: 'deudas', nombre: 'Cero deudas', monto: 0 },
+  ];
+};
+const datosMetasAnio = () => {
+  if (!config.metasAnio || config.metasAnio.anio !== ANIO_METAS) { config.metasAnio = { anio: ANIO_METAS, lista: metasAnioDefault() }; guardarConfig(); }
+  const M = config.metasAnio, ene1 = `${ANIO_METAS}-01-01`, hoy = fechaStr(new Date());
+  if (!M.desde) {   // empieza con el ciclo que incluye el 1 de enero (el de tu pago de diciembre)
+    const info = calcularSemanaFinanciera(new Date()), ini = cicloActualInicio(), fin = info.finCiclo ? fechaStr(info.finCiclo instanceof Date ? info.finCiclo : parseFecha(info.finCiclo)) : null;
+    if (ini <= ene1 && fin && fin >= ene1) M.desde = ini; else if (hoy >= ene1) M.desde = ene1;
+    if (M.desde) guardarConfig();
+  }
+  return M;
+};
+const _enRangoMetas = (f, M) => f && M.desde && f >= M.desde && f <= `${M.anio}-12-31`;
+// Ahorro del año: lo que entra (neto) a tus fondos + aportes a inversiones + abonos al SAN que aún no recibes
+const ahorroDelAnio = M => {
+  if (!M.desde) return 0;
+  let t = 0;
+  ((cuentasData.libro && cuentasData.libro.as) || []).forEach(a => { if (a.k && a.k.startsWith('f:') && !String(a.r || '').startsWith('aj:') && _enRangoMetas(a.f, M)) t += +a.m || 0; });
+  const fx = g => g.destino === 'inversion' || (g.destino === 'deuda' && pasivoPorRecibir(g.destinoId));
+  const ux = g => g.invId || (g.deudaId && pasivoPorRecibir(g.deudaId));
+  historialPagos.forEach(h => { if (_enRangoMetas(h.ciclo, M)) { (h.pagos || []).forEach(g => { if (fx(g)) t += g.valor || 0; }); (h.unicos || []).forEach(g => { if (ux(g)) t += g.valor || 0; }); } });
+  const act = cicloActualInicio();
+  if (_enRangoMetas(act, M) && !historialPagos.some(h => h.ciclo === act)) {
+    gastosFijos.forEach(g => { if (g.pagado && fx(g)) t += g.valor || 0; });
+    gastosUnicosDelCiclo().forEach(g => { if (g.pagado && ux(g)) t += g.valor || 0; });
+  }
+  return Math.round(t);
+};
+// Deudas: créditos vigentes (el SAN que aún no recibes no cuenta) + tarjetas solo en lo que pasó su fecha de pago
+const tarjetaVencida = p => {
+  const corte = +p.corteDia || 30, pago = +p.pagoDia || 15, hoy = fechaStr(new Date()), b = {};
+  cuentasData.compras.filter(c => c.cuentaId === p.id).forEach(c => { const k = corteDeFecha(c.fecha, corte); b[k] = (b[k] || 0) + (+c.monto || 0); });
+  let pag = +p.pagado || 0, venc = 0;
+  Object.keys(b).sort().forEach(k => { const t = b[k], ap = Math.min(pag, Math.max(0, t)); pag -= ap; if (vencimientoDeCorte(k, corte, pago) < hoy) venc += Math.max(0, t - ap); });
+  return Math.round(venc);
+};
+const deudaParaMetas = () => deudasVigentes().reduce((s, p) => s + (+p.saldoActual || 0), 0) + cuentasData.productos.filter(esCredito).reduce((s, p) => s + tarjetaVencida(p), 0);
+const calcMetaAnio = (m, M = datosMetasAnio()) => {
+  const hoy = fechaStr(new Date()), fin = `${M.anio}-12-31`, D = M.desde, dias = (a, b) => (parseFecha(b) - parseFecha(a)) / 864e5;
+  const empezo = !!D && hoy >= D, total = D ? Math.max(1, dias(D, fin)) : 365, frac = empezo ? Math.min(1, Math.max(0, dias(D, hoy)) / total) : 0;
+  const mesesRest = Math.max(1, Math.round(Math.max(0, dias(empezo ? hoy : (D || hoy), fin)) / 30.44));
+  let r;
+  if (m.tipo === 'fondo') {
+    const f = ahorrosInversiones.find(a => a.id === m.fondoId), actual = f ? (+f.actual || 0) : 0;
+    const desdeD = ((cuentasData.libro && cuentasData.libro.as) || []).filter(a => a.k === 'f:' + m.fondoId && D && a.f >= D).reduce((s, a) => s + (+a.m || 0), 0);
+    const base = empezo ? actual - desdeD : actual, meta = +m.monto || 0, esperado = base + (meta - base) * frac;
+    r = { actual, meta, base, falta: Math.max(0, meta - actual), pct: meta > 0 ? actual / meta : 0, esperado, alDia: actual >= esperado - 1000, sinFondo: !f };
+  } else if (m.tipo === 'ahorro') {
+    const actual = ahorroDelAnio(M), meta = +m.monto || 0, esperado = meta * frac;
+    r = { actual, meta, falta: Math.max(0, meta - actual), pct: meta > 0 ? actual / meta : 0, esperado, alDia: actual >= esperado - 1000 };
+  } else {
+    const actual = deudaParaMetas();
+    if (empezo && !m.base) { m.base = { monto: actual, fecha: hoy }; guardarConfig(); }
+    const base = m.base ? m.base.monto : actual, pagado = Math.max(0, base - actual);
+    r = { actual, base, pagado, falta: actual, pct: base > 0 ? pagado / base : (actual === 0 ? 1 : 0), esperado: base * (1 - frac), alDia: actual <= base * (1 - frac) + 1000 };
+  }
+  r.cumplida = m.tipo === 'deudas' ? r.actual <= 0 : r.meta > 0 && r.actual >= r.meta;
+  r.porMes = Math.ceil(r.falta / mesesRest / 1000) * 1000; r.mesesRest = mesesRest; r.empezo = empezo;
+  return r;
+};
+const textoEstadoMeta = (m, r) => {
+  if (r.cumplida) return `<span class="t-pos">${ico('check')} ${m.tipo === 'deudas' ? 'Sin deudas' : 'Meta cumplida'}</span>`;
+  if (m.tipo === 'fondo' && r.sinFondo) return `<span class="t-warn">${ico('info')} Elige qué fondo cuenta</span>`;
+  const ritmo = `${formatCOP(r.porMes)} al mes`;
+  if (!r.empezo) return `<span class="t-dim">${ritmo} · empieza con tu primer ciclo de ${ANIO_METAS}</span>`;
+  return r.alDia ? `<span class="t-dim">${ritmo} · </span><span class="t-pos">Al día ✓</span>`
+    : `<span class="t-dim">${ritmo} · </span><span class="t-warn">Atrasado ${formatCOP(Math.abs((m.tipo === 'deudas' ? r.actual - r.esperado : r.esperado - r.actual)))}</span>`;
+};
+const renderMetasAnio = () => {
+  const card = document.getElementById('metasAnioCard'), el = document.getElementById('metasAnioLista');
+  if (!card || !el) return;
+  const M = datosMetasAnio();
+  card.style.display = '';
+  document.getElementById('metasAnioTitulo').textContent = `Metas ${M.anio}`;
+  if (!M.lista.length) { el.innerHTML = `<div class="sb-vacio" style="margin:10px 0 0">Aún no tienes metas para ${M.anio}.</div>`; return; }
+  el.innerHTML = M.lista.map(m => {
+    const r = calcMetaAnio(m, M), pct = Math.round(Math.min(1, r.pct) * 100);
+    const valor = m.tipo === 'deudas' ? (r.actual > 0 ? `Debes ${formatCOP(r.actual)}${r.base > 0 ? ` <small>de ${formatCOP(r.base)} al empezar</small>` : ''}` : `$0 <small>en deudas</small>`)
+      : `${formatCOP(r.actual)} <small>de ${formatCOP(r.meta)}</small>`;
+    return `<button type="button" class="ma-fila" onclick="abrirMetaAnio('${m.id}')">
+      <div class="ma-t"><b>${esc(m.nombre)}</b><span>${pct} %</span></div>
+      <div class="ma-v">${valor}</div>
+      <div class="hero-bar"><div style="width:${pct}%;${r.cumplida ? '' : r.empezo && !r.alDia ? 'background:var(--warn)' : ''}"></div></div>
+      <div class="ma-s">${r.cumplida ? '' : `Faltan ${formatCOP(r.falta)} · `}${textoEstadoMeta(m, r)}</div>
+    </button>`;
+  }).join('');
+};
+/* — Hoja para crear y editar — */
+let _maEditId = null;
+const actualizarFormMetaAnio = () => {
+  const t = document.getElementById('maTipo').value;
+  document.getElementById('maMontoRow').style.display = t === 'deudas' ? 'none' : '';
+  document.getElementById('maFondoRow').style.display = t === 'fondo' ? '' : 'none';
+  document.getElementById('maBaseRow').style.display = t === 'deudas' ? '' : 'none';
+  document.getElementById('maDesdeRow').style.display = t === 'ahorro' ? '' : 'none';
+  document.getElementById('maAyuda').innerHTML = t === 'fondo' ? 'Cuenta el saldo del fondo que elijas en la pestaña Ahorro. Sube cada vez que le aportas.'
+    : t === 'ahorro' ? 'Suma lo que entra a tus fondos (aportes menos retiros), lo que mandas a inversiones y los abonos al SAN que aún no recibes.'
+    : 'Cuenta tus créditos y las tarjetas solo en lo que pasó su fecha de pago (una compra que pagas a tiempo no es deuda). El SAN no cuenta mientras no lo hayas recibido.';
+};
+const abrirMetaAnio = id => {
+  const M = datosMetasAnio(), m = id ? M.lista.find(x => x.id === id) : null;
+  _maEditId = m ? m.id : null;
+  document.getElementById('maTitulo').textContent = m ? 'Editar meta' : 'Nueva meta';
+  document.getElementById('maNombre').value = m ? m.nombre : '';
+  document.getElementById('maTipo').value = m ? m.tipo : 'ahorro';
+  document.getElementById('maMonto').value = m && m.monto ? m.monto : '';
+  const sel = document.getElementById('maFondo');
+  sel.innerHTML = ahorrosInversiones.length ? ahorrosInversiones.map(a => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('') : '<option value="">No tienes fondos todavía</option>';
+  if (m && m.fondoId) sel.value = m.fondoId;
+  document.getElementById('maBase').value = m && m.base ? m.base.monto : '';
+  document.getElementById('maDesde').value = M.desde || `${M.anio}-01-01`;
+  document.getElementById('maBorrar').style.display = m ? '' : 'none';
+  actualizarFormMetaAnio();
+  document.getElementById('modalMetaAnio').classList.add('open');
+};
+const cerrarMetaAnio = () => document.getElementById('modalMetaAnio').classList.remove('open');
+const guardarMetaAnio = () => {
+  const M = datosMetasAnio(), t = document.getElementById('maTipo').value;
+  const nombre = document.getElementById('maNombre').value.trim() || (t === 'fondo' ? 'Fondo' : t === 'ahorro' ? `Ahorrar en ${M.anio}` : 'Cero deudas');
+  const monto = Math.round(+document.getElementById('maMonto').value || 0);
+  if (t !== 'deudas' && monto <= 0) { mostrarToast('Escribe el monto de la meta', 'warn'); return; }
+  const m = _maEditId ? M.lista.find(x => x.id === _maEditId) : { id: genId() };
+  Object.assign(m, { nombre, tipo: t, monto: t === 'deudas' ? 0 : monto });
+  if (t === 'fondo') m.fondoId = document.getElementById('maFondo').value || null; else delete m.fondoId;
+  if (t === 'deudas') { const b = document.getElementById('maBase').value; if (b !== '') m.base = { monto: Math.round(+b || 0), fecha: (m.base && m.base.fecha) || fechaStr(new Date()) }; } else delete m.base;
+  if (t === 'ahorro') { const d = document.getElementById('maDesde').value; if (d) M.desde = d; }
+  if (!_maEditId) M.lista.push(m);
+  guardarConfig(); cerrarMetaAnio(); renderMetasAnio();
+  mostrarToast(_maEditId ? '✓ Meta actualizada' : '✓ Meta agregada', 'success');
+};
+const borrarMetaAnio = async () => {
+  const M = datosMetasAnio(), m = M.lista.find(x => x.id === _maEditId); if (!m) return;
+  if (!(await uiConfirm(`¿Borrar la meta «${m.nombre}»?`, { titulo: 'Borrar meta', ok: 'Borrar', peligro: true }))) return;
+  M.lista = M.lista.filter(x => x.id !== m.id); guardarConfig(); cerrarMetaAnio(); renderMetasAnio();
+  mostrarToast('Meta borrada', 'success');
+};
+
 const repararSobranteCiclo = () => {
   const act = cicloActualInicio(), a = config.arrastreCiclo;
   if (config.sobranteV735 === act) return;
@@ -5924,8 +6113,8 @@ const estadoPresupuestos = () => {
 ══════════════════════════════════════════════ */
 /* Ahorro, deudas y gasto se separan por su destino (o por el grupo de su categoría) */
 const _grupoCatPlan = n => (config.categorias.find(c => c.nombre === n) || {}).grupo;
-const tipoFijoPlan = g => (g.destino === 'ahorro' || g.destino === 'inversion') ? 'ahorro' : g.destino === 'deuda' ? 'deuda' : _grupoCatPlan(g.categoria) === 'ahorro' ? 'ahorro' : _grupoCatPlan(g.categoria) === 'deuda' ? 'deuda' : 'gasto';
-const tipoUnicoPlan = g => (g.ahorroId || g.invId) ? 'ahorro' : (g.deudaId || g.tarjetaId) ? 'deuda' : _grupoCatPlan(g.categoria) === 'ahorro' ? 'ahorro' : _grupoCatPlan(g.categoria) === 'deuda' ? 'deuda' : 'gasto';
+const tipoFijoPlan = g => (g.destino === 'ahorro' || g.destino === 'inversion') ? 'ahorro' : g.destino === 'deuda' ? (pasivoPorRecibir(g.destinoId) ? 'ahorro' : 'deuda') : _grupoCatPlan(g.categoria) === 'ahorro' ? 'ahorro' : _grupoCatPlan(g.categoria) === 'deuda' ? 'deuda' : 'gasto';
+const tipoUnicoPlan = g => (g.ahorroId || g.invId || (g.deudaId && pasivoPorRecibir(g.deudaId))) ? 'ahorro' : (g.deudaId || g.tarjetaId) ? 'deuda' : _grupoCatPlan(g.categoria) === 'ahorro' ? 'ahorro' : _grupoCatPlan(g.categoria) === 'deuda' ? 'deuda' : 'gasto';
 const etiquetaTipoPlan = t => t === 'ahorro' ? '<span class="tag-plan tag-ah">Ahorro</span>' : t === 'deuda' ? '<span class="tag-plan tag-de">Deuda</span>' : '';
 const planDelCiclo = () => {
   const ciclo = cicloActualInicio(), info = calcularSemanaFinanciera(new Date());
@@ -6057,6 +6246,7 @@ const mejorarMontos = root => {
 
 const renderLimitesInicio = () => {
   try { renderPlanCiclo(); } catch (e) { console.error(e); }
+  try { renderMetasAnio(); } catch (e) { console.error(e); }
   const section = document.getElementById('limitesCategoriaSection');
   const el = document.getElementById('limitesCategoriaLista');
   if (!section || !el) return;
@@ -9135,7 +9325,17 @@ const rpPaginaPresupuesto = (d, prev) => {
   return `
     <h2 class="rp-h2" style="margin-top:0">Plan del ciclo</h2>${rpPlanCiclo(d)}
     <h2 class="rp-h2">Ingresos del ciclo</h2>${ingresos}
-    <h2 class="rp-h2">Presupuesto por categoría</h2>${presupuesto}`;
+    <h2 class="rp-h2">Presupuesto por categoría</h2>${presupuesto}${d.esActual ? rpMetasAnio() : ''}`;
+};
+const rpMetasAnio = () => {
+  try {
+    const M = datosMetasAnio(); if (!M.lista.length) return '';
+    const filas = M.lista.map(m => { const r = calcMetaAnio(m, M);
+      const estado = r.cumplida ? `<span style="color:${RP.bronze};font-weight:800">Cumplida</span>` : !r.empezo ? 'Empieza en ' + M.anio : r.alDia ? `<span style="color:${RP.bronze};font-weight:800">Al día</span>` : `<span style="color:${RP.amber};font-weight:800">Atrasada</span>`;
+      const av = m.tipo === 'deudas' ? `Debes ${fmtS(r.actual)}` : `${fmtS(r.actual)} de ${fmtS(r.meta)}`;
+      return `<tr><td>${esc(m.nombre)}</td><td>${av}</td><td>${pctRP(Math.min(1, r.pct) * 100)}</td><td>${r.cumplida ? '—' : fmtS(r.porMes)}</td><td>${estado}</td></tr>`; }).join('');
+    return `<h2 class="rp-h2">Metas ${M.anio}</h2><table class="rp-tabla"><thead><tr><th>Meta</th><th>Avance</th><th>%</th><th>Por mes</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table>`;
+  } catch (e) { console.error(e); return ''; }
 };
 /* Plan del ciclo en el informe: la misma resta que la app */
 const planCerradoInforme = (arch, ingresoBase, totalExtras, nEx, variables, limites, S) => {
@@ -10820,7 +11020,7 @@ const abrirDetalleEnt = (id) => {
   document.getElementById('modalDetalleEnt').classList.add('open');
 };
 const cerrarDetalleEnt = () => document.getElementById('modalDetalleEnt').classList.remove('open');
-['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj','modalMovs','modalImportar','modalSobres'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
+['modalEntidad','modalCuenta','modalTransf','modalDetalleEnt','modalCompraTj','modalMovs','modalImportar','modalSobres','modalMetaAnio'].forEach(id => document.getElementById(id).addEventListener('click', ev => { if (ev.target.id === id) document.getElementById(id).classList.remove('open'); }));
 cargarCuentas();
 
 /* ══════════════════════════════════════════════
